@@ -13,7 +13,23 @@ OBSAH BALÍKU (vše jsou statické soubory — žádný server/databáze netřeb
   manifest.json, icon.svg, sw.js – PWA + offline
   engine/           – 395 modelů (model.json + zmenšené výkresy .png)
 
-JAK NAHRÁT (vyber jednu možnost)
+NASAZENÍ NA GITHUB PAGES (jako „Kuba mluví")
+  Repo je už připravené (git init + commit hotov, větev main, .nojekyll).
+  1) Na github.com vytvoř NOVÝ prázdný repozitář, např.:  mercury-dily
+     (bez README, bez .gitignore — necháš prázdný)
+  2) V terminálu:
+       cd "/Users/martinvebr/Desktop/VebrMarine.cz/MercuryApp"
+       git remote add origin https://github.com/martinvebr-cmyk/mercury-dily.git
+       git push -u origin main
+     (HTTPS push vyžaduje GitHub Personal Access Token místo hesla,
+      nebo použij appku GitHub Desktop – jednodušší.)
+  3) GitHub → repo → Settings → Pages → Source: „Deploy from a branch"
+     → větev: main, složka: / (root) → Save
+  4) Za pár minut poběží:  https://martinvebr-cmyk.github.io/mercury-dily/
+  Pozn.: web má ~2,2 GB (nad doporučením Pages 1 GB) — obvykle funguje, ale
+  GitHub může poslat upozornění. Když by to vadilo, dej vědět – zmenším výkresy víc.
+
+JINÉ MOŽNOSTI NAHRÁNÍ
   A) Vlastní webhosting (DOPORUČENO – zvládne 67 tis. souborů):
      - přes FTP nahraj CELOU složku do podsložky, např.  vebrmarine.cz/mercury/
      - otevři https://vebrmarine.cz/mercury/
