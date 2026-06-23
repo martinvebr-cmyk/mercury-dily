@@ -1,0 +1,4 @@
+_*.py
+_*.log
+server.py
+.DS_Store

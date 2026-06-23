@@ -1,0 +1,12 @@
+{
+  "name": "Mercury Díly — Vebr Marine",
+  "short_name": "Mercury Díly",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0a2540",
+  "theme_color": "#0a2540",
+  "lang": "cs",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

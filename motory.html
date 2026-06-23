@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a2540">
+<title>Výběr motoru — Mercury Díly</title>
+<style>
+  :root{--navy:#0a2540;--blue:#1565c0;--bg:#f4f6f9;--card:#fff;--muted:#67748a;--green:#0a7d3c}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--navy)}
+  header{position:sticky;top:0;background:var(--navy);color:#fff;padding:12px 16px;box-shadow:0 2px 10px rgba(0,0,0,.15);z-index:10;display:flex;align-items:center;gap:10px}
+  header a{color:#fff;text-decoration:none;font-size:22px}
+  .brand{font-weight:700;font-size:17px}.brand small{font-weight:400;opacity:.7;font-size:12px;display:block}
+  .searchwrap{padding:12px;background:#fff;border-bottom:1px solid #e3e8ef;position:sticky;top:52px;z-index:9}
+  input{width:100%;padding:12px 14px;border:1px solid #dde3ec;border-radius:10px;font-size:16px;outline:none}
+  .meta{padding:8px 16px;color:var(--muted);font-size:13px}
+  .list{padding:0 12px 40px;max-width:760px;margin:0 auto}
+  .row{display:flex;justify-content:space-between;align-items:center;background:var(--card);border-radius:12px;padding:13px 15px;margin:8px 0;box-shadow:0 1px 3px rgba(10,37,64,.07);text-decoration:none;color:var(--navy)}
+  .row.soon{opacity:.55}
+  .name{font-weight:600;font-size:15px}
+  .tag{font-size:11px;font-weight:700;border-radius:6px;padding:3px 8px}
+  .ok{background:#e7f5ec;color:var(--green)} .wait{background:#eef2f7;color:var(--muted)}
+  .arrow{color:var(--blue);font-weight:700}
+  .grp{margin:16px 4px 2px;font-weight:800;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;padding:8px 10px;background:#e9eef5;border-radius:10px}
+  .grp .gc{font-size:12px;color:var(--muted);font-weight:600}
+  .gi{display:inline-block;transition:transform .2s;color:var(--blue)}
+  .grp.open .gi{transform:rotate(90deg)}
+  .gbody{display:none} .gbody.open{display:block}
+</style>
+</head>
+<body>
+<header>
+  <a href="index.html" title="Zpět">←</a>
+  <div class="brand">⚓ Výběr motoru<small>Mercury Díly · Vebr Marine</small></div>
+</header>
+<div class="searchwrap"><input id="q" type="search" placeholder="Hledej motor (např. 6 HP, Verado, F40)…" autocomplete="off"></div>
+<div class="meta" id="meta">Načítám…</div>
+<div class="list" id="list"></div>
+<script>
+let M=[]; const norm=s=>(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const list=document.getElementById("list"),meta=document.getElementById("meta"),q=document.getElementById("q");
+const hp=n=>{const m=(n||"").match(/(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):9999;};
+const GROUPS=[
+ {key:"ob",label:"Přívěsné motory (Outboard)"},
+ {key:"gas",label:"Vestavěné motory – benzín"},
+ {key:"drive",label:"Z-pohony (Drives)"},
+ {key:"transom",label:"Transom sestavy"},
+ {key:"other",label:"Ostatní (Sterndrive)"},
+];
+function grpOf(x){const t=x.type||"";
+  if(t.includes("Z-pohon"))return"drive"; if(t.includes("benzín"))return"gas";
+  if(t.includes("Transom"))return"transom"; if(t.includes("Sterndrive"))return"other"; return"ob";}
+let open=new Set();
+const v="?v="+Date.now();
+Promise.all([
+  fetch("engine/models.json"+v,{cache:"no-store"}).then(r=>r.ok?r.json():[]).catch(()=>[]),
+  fetch("engine/models_extra.json"+v,{cache:"no-store"}).then(r=>r.ok?r.json():[]).catch(()=>[])
+]).then(([a,b])=>{
+  M=[...b,...a].map(x=>({...x,_s:norm(x.name),_hp:hp(x.name),_g:grpOf(x)})).sort((a,b)=>a._hp-b._hp||a.name.localeCompare(b.name));
+  render("");
+});
+const meta2=x=>{const a=[];if(x.yr)a.push(esc(x.yr));if(x.sn)a.push("S/N "+esc(x.sn));return a.length?` <span style="color:var(--muted);font-weight:400;font-size:12px">· ${a.join(" · ")}</span>`:'';};
+const nm=x=>`<span class="name">${esc(x.name)}${meta2(x)}</span>`;
+const rowHtml=x=>x.extracted
+  ? `<a class="row" href="engine.html?model=${x.slug}">${nm(x)}<span><span class="tag ok">díly + výkresy</span> <span class="arrow">▸</span></span></a>`
+  : `<div class="row soon">${nm(x)}<span class="tag wait">připravujeme</span></div>`;
+function render(term){
+  term=norm(term.trim());
+  const res=term?M.filter(x=>x._s.includes(term)):M;
+  meta.innerHTML=`${M.length} modelů Mercury · <b>${M.filter(x=>x.extracted).length} hotových</b>`;
+  let html="";
+  for(const g of GROUPS){
+    const items=res.filter(x=>x._g===g.key);
+    if(!items.length) continue;
+    const isOpen = term ? true : open.has(g.key);
+    html+=`<div class="grp${isOpen?' open':''}" onclick="toggle('${g.key}')"><span><span class="gi">▸</span> ${g.label}</span><span class="gc">${items.length}</span></div>`;
+    html+=`<div class="gbody${isOpen?' open':''}" id="g-${g.key}">${items.map(rowHtml).join("")}</div>`;
+  }
+  list.innerHTML=html||'<div class="meta">Nic nenalezeno.</div>';
+}
+function toggle(k){ if(open.has(k))open.delete(k); else open.add(k); render(q.value); }
+function esc(s){return (s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
+let t;q.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>render(q.value),120);});
+</script>
+</body>
+</html>
