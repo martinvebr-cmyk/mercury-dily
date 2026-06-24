@@ -28,6 +28,10 @@
   .dash{color:var(--muted);font-weight:400}
   .add{background:#e7f5ec;color:var(--green);border:1px solid #b6e3c6;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;font-size:13px;white-space:nowrap}
   .add:active{transform:scale(.94)}
+  .add.rec{background:#fdeede;color:#b5651d;border-color:#f0cda6}
+  .altrow td{border-top:0;background:#fffaf3}
+  .mtag{font-size:9px;font-weight:700;border-radius:4px;padding:1px 5px;vertical-align:middle}
+  .mtag.orig{background:#e7eef7;color:#1565c0} .mtag.rec{background:#fdeede;color:#b5651d}
   /* košík */
   .overlay{position:fixed;inset:0;background:rgba(10,37,64,.45);z-index:30;display:none}
   .overlay.on{display:block}
@@ -80,7 +84,10 @@ const fmt=n=> n==null?'<span class="dash">na dotaz</span>': n.toLocaleString("cs
 const esc=s=>(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 // ceník (RRP 100%) z data.json
-fetch("data.json").then(r=>r.json()).then(d=>{d.forEach(x=>PRICE[x.c]=x.r);}).catch(()=>{});
+fetch("data.json?v=8").then(r=>r.json()).then(d=>{d.forEach(x=>PRICE[x.c]=x.p);}).catch(()=>{});
+// Recmar alternativy (OEM -> {c,n,p})
+let ALT={};
+fetch("engine/recmar_alt.json?v=8").then(r=>r.json()).then(d=>{ALT=d; if(M)show(cur);}).catch(()=>{});
 
 fetch(base+"model.json").then(r=>r.json()).then(d=>{
   M=d; document.getElementById("mname").textContent=d.model;
@@ -97,7 +104,12 @@ function show(i){
   document.getElementById("dia").innerHTML=`<img src="${base}${s.img}" alt="${esc(s.title)}" onclick="this.requestFullscreen&&this.requestFullscreen()">`;
   document.getElementById("tbl").innerHTML=
     `<table><thead><tr><th>Poz.</th><th>Číslo dílu</th><th>Název</th><th>Ks</th><th class="price">Cena</th><th></th></tr></thead><tbody>`+
-    s.parts.map((p,idx)=>`<tr><td class="ref">${esc(p.ref)}</td><td class="code">${esc(p.num)}</td><td>${esc(p.desc)}</td><td>${esc(p.qty)}</td><td class="price">${fmt(priceOf(p))}</td><td><button class="add" onclick='addPart(${idx})'>+ Objednat</button></td></tr>`).join("")+
+    s.parts.map((p,idx)=>{
+      let row=`<tr><td class="ref">${esc(p.ref)}</td><td class="code">${esc(p.num)}</td><td>${esc(p.desc)} <span class="mtag orig">orig</span></td><td>${esc(p.qty)}</td><td class="price">${fmt(priceOf(p))}</td><td><button class="add" onclick='addPart(${idx})'>+ Objednat</button></td></tr>`;
+      const a=ALT[p.num];
+      if(a) row+=`<tr class="altrow"><td></td><td class="code">${esc(a.c)}</td><td>Recmar <span class="mtag rec">aftermarket</span></td><td></td><td class="price">${fmt(a.p)}</td><td><button class="add rec" onclick='addAlt(${idx})'>+ Objednat</button></td></tr>`;
+      return row;
+    }).join("")+
     `</tbody></table>`;
   window.scrollTo(0,0);
 }
@@ -106,6 +118,12 @@ function addPart(idx){
   const ex=CART.find(x=>x.num===p.num);
   if(ex) ex.qty++; else CART.push({num:p.num,name:p.desc,price:priceOf(p),qty:1});
   saveCart(); toast("Přidáno do košíku: "+p.num);
+}
+function addAlt(idx){
+  const p=M.sheets[cur].parts[idx]; const a=ALT[p.num]; if(!a) return;
+  const ex=CART.find(x=>x.num===a.c);
+  if(ex) ex.qty++; else CART.push({num:a.c,name:(a.n||"Recmar")+" (Recmar)",price:a.p,qty:1});
+  saveCart(); toast("Přidáno (Recmar): "+a.c);
 }
 function saveCart(){ localStorage.setItem("mercuryCart",JSON.stringify(CART)); updCnt(); if(document.getElementById("cart").classList.contains("on"))renderCart(); }
 function updCnt(){ document.getElementById("cnt").textContent=CART.reduce((a,x)=>a+x.qty,0); }

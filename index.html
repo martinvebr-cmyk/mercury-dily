@@ -24,6 +24,8 @@
   .sub{font-size:12px;color:var(--muted);margin-top:5px}
   .price{text-align:right;white-space:nowrap}
   .sell{font-size:19px;font-weight:800;color:var(--navy)}
+  .mtag{font-size:10px;font-weight:700;border-radius:5px;padding:1px 6px;white-space:nowrap;vertical-align:middle}
+  .mtag.orig{background:#e7eef7;color:#1565c0} .mtag.rec{background:#fdeede;color:#b5651d}
   .rrp{font-size:12px;color:var(--muted);text-decoration:line-through}
   .badge{display:inline-block;background:#e7f5ec;color:var(--green);font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;margin-top:4px}
   .empty{text-align:center;color:var(--muted);padding:60px 20px;font-size:15px}
@@ -45,7 +47,7 @@ let DATA=[], norm=s=>(s||"").toString().toLowerCase().normalize("NFD").replace(/
 const fmt=n=> n==null? "na dotaz" : n.toLocaleString("cs-CZ")+" Kč";
 const list=document.getElementById("list"), meta=document.getElementById("meta"), q=document.getElementById("q");
 
-fetch("data.json").then(r=>r.json()).then(d=>{
+fetch("data.json?v=8").then(r=>r.json()).then(d=>{
   DATA=d.map(x=>({...x,_c:norm(x.c),_n:norm(x.n)}));
   meta.textContent=DATA.length.toLocaleString("cs-CZ")+" dílů v databázi";
   render("");
@@ -65,12 +67,12 @@ function render(term){
   list.innerHTML = res.slice(0,80).map(x=>`
     <div class="card">
       <div>
-        <div class="name">${esc(x.n)}</div>
+        <div class="name">${esc(x.n)} ${x.m=="R"?'<span class="mtag rec">Recmar · aftermarket</span>':'<span class="mtag orig">Mercury · originál</span>'}</div>
         <div class="code">${esc(x.c)}</div>
         <div class="sub">${x.v!=null?"VO bez DPH: "+fmt(x.v):""}</div>
       </div>
       <div class="price">
-        <div class="sell">${fmt(x.r!=null?x.r:x.p)}</div>
+        <div class="sell">${fmt(x.p)}</div>
       </div>
     </div>`).join("") + (res.length>80?'<div class="empty">…a dalších '+(res.length-80)+'. Upřesni hledání.</div>':'');
 }
