@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Skládej obrázky">
+<title>Skládej obrázky – logopedická hra</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:rgba(0,0,0,0);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;padding:0;width:100%;height:100%;background:#f3efe6;color:#2b2b2b;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;overflow:hidden;-ms-touch-action:none;touch-action:none}
+#app{position:fixed;top:0;left:0;right:0;bottom:0;padding:10px 16px}
+#top{position:absolute;top:10px;left:16px;right:16px;height:48px}
+#dots{position:absolute;left:0;top:19px;right:70px;white-space:nowrap;overflow:hidden}
+.dot{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:50%;background:#e4ddcc;border:2px solid #cfc6b0;vertical-align:middle}
+.dot.done{background:#58a86b;border-color:#58a86b}
+.dot.now{border-color:#4a8fd6;background:#fff;width:14px;height:14px}
+#gear{position:absolute;right:0;top:0;width:48px;height:48px;border-radius:24px;background:#fff;border:2px solid #cfc6b0;font-size:22px;color:#777;text-align:center;line-height:44px}
+#frame{position:absolute;background:#e6dfcd;border:3px dashed #c9bfa5;border-radius:12px;overflow:hidden}
+#ghost{position:absolute;top:0;left:0;width:100%;height:100%;background-repeat:no-repeat;opacity:0}
+#hint{position:absolute;top:0;left:0}
+#hint polygon{fill:none;stroke:#b9ae92;stroke-width:2;stroke-dasharray:7 6}
+#hint polygon.hl{fill:rgba(74,143,214,.28);stroke:#4a8fd6}
+#word{position:absolute;text-align:center;font-family:Georgia,"Times New Roman",serif;font-weight:bold;letter-spacing:.18em;white-space:nowrap;color:#222}
+.piece{position:absolute;display:block}
+.piece.free{-webkit-filter:drop-shadow(0 3px 4px rgba(0,0,0,.35));filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.piece.drag{position:fixed;z-index:50}
+.wob{-webkit-animation:wob .4s;animation:wob .4s}
+@-webkit-keyframes wob{0%,100%{-webkit-transform:rotate(0)}25%{-webkit-transform:rotate(-4deg)}75%{-webkit-transform:rotate(4deg)}}
+@keyframes wob{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+.btn{display:inline-block;height:62px;line-height:62px;padding:0 34px;border-radius:31px;font-size:24px;font-weight:bold;background:#4a8fd6;color:#fff;cursor:pointer;text-align:center}
+#next{position:absolute;left:50%;bottom:20px;-webkit-transform:translateX(-50%);transform:translateX(-50%);z-index:40}
+#star{position:fixed;left:50%;top:40%;width:200px;height:200px;margin:-100px 0 0 -100px;font-size:150px;line-height:200px;text-align:center;opacity:0;-webkit-transition:opacity .4s;transition:opacity .4s;pointer-events:none;z-index:60}
+#star.go{opacity:1}
+#start{position:fixed;top:0;left:0;right:0;bottom:0;background:#f3efe6;z-index:200;cursor:pointer}
+#start .btn{position:absolute;left:50%;top:50%;width:300px;height:110px;line-height:110px;margin:-55px 0 0 -150px;padding:0;font-size:44px;border-radius:55px}
+#modal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.4);z-index:100;-ms-touch-action:auto;touch-action:auto}
+#panel{position:absolute;left:50%;top:5%;width:92%;max-width:560px;max-height:90%;-webkit-transform:translateX(-50%);transform:translateX(-50%);background:#fff;border-radius:20px;padding:24px;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#panel h2{margin:0 0 14px;font-size:22px}
+#panel h3{margin:20px 0 8px;font-size:16px;color:#666}
+.row{padding:12px 0;border-bottom:1px solid #eee;font-size:17px;overflow:hidden}
+.row label{display:block;float:left;width:75%}
+.row input[type=checkbox]{float:right;width:28px;height:28px}
+.row select{float:right;font-size:17px;padding:6px}
+.row input[type=text]{font-size:17px;padding:8px;border:1px solid #ccc;border-radius:8px;width:60%;-webkit-user-select:text;user-select:text}
+.cardrow{padding:8px 0;font-size:17px;overflow:hidden;line-height:44px}
+.cardrow img{float:left;width:44px;height:44px;border-radius:6px;margin-right:10px}
+.small{display:inline-block;padding:8px 16px;border-radius:10px;background:#4a8fd6;color:#fff;font-size:16px;line-height:normal;cursor:pointer;border:0}
+.small.red{background:#c0564b;float:right;margin-top:6px}
+.small.grey{background:#eee;color:#333}
+.hidden{display:none!important}
+#err{position:fixed;left:0;right:0;bottom:0;background:#c0564b;color:#fff;font-size:13px;padding:6px;z-index:500}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top"><div id="dots"></div><div id="gear">⚙</div></div>
+  <div id="frame"><div id="ghost"></div><svg id="hint" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  <div id="word"></div>
+  <div id="next" class="btn hidden">Další ▶</div>
+  <div id="star">⭐</div>
+</div>
+<div id="start"><div class="btn">▶ Hrát</div></div>
+
+<div id="modal" class="hidden"><div id="panel">
+  <h2>Nastavení pro rodiče</h2>
+  <div class="row"><label for="sGhost">Nápověda: slabá předloha a obrysy dílků</label><input type="checkbox" id="sGhost"></div>
+  <div class="row"><label for="sVoice">Hlas přečte slovo po složení</label><input type="checkbox" id="sVoice"></div>
+  <div class="row"><label for="sSound">Tichý zvuk při zapadnutí</label><input type="checkbox" id="sSound"></div>
+  <div class="row"><label for="sCount">Počet obrázků v sérii</label>
+    <select id="sCount"><option>5</option><option>10</option><option>20</option><option>26</option></select></div>
+  <h3>Vlastní karty (třeba s fotkou)</h3>
+  <div id="mine"></div>
+  <div class="row"><input type="text" id="nWord" placeholder="Slovo, např. LOĎ" autocapitalize="characters">
+    <span class="small grey" id="nPhotoBtn">Fotka…</span><input type="file" id="nPhoto" accept="image/*" class="hidden"></div>
+  <div class="row"><span id="nInfo" style="color:#777;font-size:15px">Vyberte fotku a napište slovo.</span> <span class="small" id="nAdd">Přidat</span></div>
+  <div style="text-align:right;margin-top:18px"><span class="small" id="close">Hotovo</span></div>
+</div></div>
+<div id="err" class="hidden"></div>
+
+<script>
+(function(){
+"use strict";
+function $(id){return document.getElementById(id);}
+window.onerror=function(m,u,l){var e=$("err");e.textContent="Chyba: "+m+" (ř. "+l+")";e.className="";};
+
+var BASE=[["SÝR","🧀"],["HAD","🐍"],["OKO","👁"],["PES","🐶"],["DŮM","🏠"],["LOĎ","⛵"],["LES","🌲"],["ČAJ","🍵"],["LEV","🦁"],["MÍČ","⚽"],
+ ["DRAK","🐉"],["RUKA","✋"],["KOZA","🐐"],["OVCE","🐑"],["VLAK","🚂"],["AUTO","🚗"],["KOLO","🚲"],["ŽÁBA","🐸"],["RYBA","🐟"],["KVĚT","🌸"],
+ ["LIŠKA","🦊"],["BRÝLE","👓"],["KOČKA","🐱"],["BANÁN","🍌"],["JABLKO","🍎"],["SLUNCE","☀"]];
+
+var S={ghost:false,voice:true,sound:true,count:"20"},mine=[];
+var LS=null;try{LS=window.localStorage;LS.setItem("_t","1");}catch(e){LS=null;}
+try{var s=JSON.parse(LS&&LS.getItem("sk5_set")||"null");if(s)for(var k in s)S[k]=s[k];}catch(e){}
+try{mine=JSON.parse(LS&&LS.getItem("sk5_mine")||"[]")||[];}catch(e){mine=[];}
+function save(){try{LS.setItem("sk5_set",JSON.stringify(S));LS.setItem("sk5_mine",JSON.stringify(mine));}catch(e){}}
+
+var TOUCH=("ontouchstart" in window);
+var passive=false;try{var o=Object.defineProperty({},"passive",{get:function(){passive=true;}});window.addEventListener("t",null,o);}catch(e){}
+var NP=passive?{passive:false}:false;
+
+/* jeden dotyk = jedna akce (dotyk i myš) */
+function tap(el,fn){
+  var last=0;
+  el.addEventListener("touchend",function(e){last=Date.now();e.preventDefault();fn(e);},NP);
+  el.addEventListener("click",function(e){if(Date.now()-last<700)return;fn(e);});
+}
+/* zabránit posouvání stránky mimo nastavení */
+document.addEventListener("touchmove",function(e){
+  var t=e.target;while(t){if(t.id==="panel")return;t=t.parentNode;}
+  e.preventDefault();
+},NP);
+
+/* ---------- hlas a zvuk ---------- */
+function speak(t,rate,cb){
+  var done=false;function fin(){if(!done){done=true;if(cb)cb();}}
+  try{
+    var ss=window.speechSynthesis;if(!ss){fin();return;}
+    ss.cancel();
+    var u=new SpeechSynthesisUtterance(t);u.lang="cs-CZ";u.rate=rate||0.8;
+    var vs=ss.getVoices()||[];for(var i=0;i<vs.length;i++){if(/^cs/i.test(vs[i].lang)){u.voice=vs[i];break;}}
+    u.onend=fin;u.onerror=fin;ss.speak(u);
+  }catch(e){fin();}
+}
+var actx=null;
+function pop(f){
+  if(!S.sound)return;
+  try{
+    if(!actx){var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;actx=new AC();}
+    var o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;
+    o.type="sine";o.frequency.value=f||520;
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.12,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+0.25);
+    o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+0.26);
+  }catch(e){}
+}
+
+/* ---------- obrázky ---------- */
+var cache={};
+function makeImage(c,cb){
+  var key=c.word+"|"+(c.emoji||String(c.img).length);
+  if(cache[key]){cb(cache[key]);return;}
+  var cv=document.createElement("canvas");cv.width=cv.height=600;var x=cv.getContext("2d");
+  x.fillStyle="#fbf1d6";x.fillRect(0,0,600,600);
+  if(c.emoji){
+    var sm=document.createElement("canvas");sm.width=sm.height=200;var y=sm.getContext("2d");
+    y.textAlign="center";y.textBaseline="middle";
+    y.font="150px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+    y.fillText(c.emoji,100,110);
+    x.drawImage(sm,30,30,540,540);
+    cache[key]=cv;cb(cv);
+  }else{
+    var im=new Image();
+    im.onload=function(){x.drawImage(im,0,0,600,600);cache[key]=cv;cb(cv);};
+    im.onerror=function(){cache[key]=cv;cb(cv);};
+    im.src=c.img;
+  }
+}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+
+/* ---------- řezy ---------- */
+function area(p){var a=0;for(var i=0;i<p.length;i++){var q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1];}return Math.abs(a)/2;}
+function centroid(p){var x=0,y=0;for(var i=0;i<p.length;i++){x+=p[i][0];y+=p[i][1];}return [x/p.length,y/p.length];}
+function clip(poly,p0,n,sg){
+  var out=[];function d(v){return sg*((v[0]-p0[0])*n[0]+(v[1]-p0[1])*n[1]);}
+  for(var i=0;i<poly.length;i++){
+    var a=poly[i],b=poly[(i+1)%poly.length],da=d(a),db=d(b);
+    if(da>=0)out.push(a);
+    if((da>=0&&db<0)||(da<0&&db>=0)){var t=da/(da-db);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);}
+  }
+  return out;
+}
+function cutSquare(n){
+  var polys=[[[0,0],[1,0],[1,1],[0,1]]],minA=Math.max(0.05,0.35/n),guard=0;
+  while(polys.length<n&&guard++<500){
+    var tot=0,i;for(i=0;i<polys.length;i++)tot+=area(polys[i]);
+    var r=Math.random()*tot,pi=0;for(i=0;i<polys.length;i++){r-=area(polys[i]);if(r<=0){pi=i;break;}}
+    var P=polys[pi],c=centroid(P),ang=Math.random()*Math.PI,nr=[Math.cos(ang),Math.sin(ang)];
+    var p0=[c[0]+(Math.random()-0.5)*0.3,c[1]+(Math.random()-0.5)*0.3];
+    var A=clip(P,p0,nr,1),B=clip(P,p0,nr,-1);
+    if(A.length<3||B.length<3||area(A)<minA||area(B)<minA)continue;
+    polys.splice(pi,1,A,B);
+  }
+  return polys;
+}
+function bbox(p){var x0=9,y0=9,x1=-9,y1=-9;for(var i=0;i<p.length;i++){x0=Math.min(x0,p[i][0]);y0=Math.min(y0,p[i][1]);x1=Math.max(x1,p[i][0]);y1=Math.max(y1,p[i][1]);}return {x:x0,y:y0,w:x1-x0,h:y1-y0};}
+
+/* ---------- rozložení ---------- */
+var frame=$("frame"),ghost=$("ghost"),hint=$("hint"),wordEl=$("word");
+var deck=[],idx=0,cur=null,placed=0,total=0,FS=300,pieces=[],tok=0,zc=10,L={};
+function layout(){
+  var W=window.innerWidth,H=window.innerHeight,top=70,land=W>H*1.05;
+  var fs,fx,fy,tx,ty,tw,th,ws;
+  if(land){
+    fs=Math.floor(Math.max(180,Math.min(H-top-110,W*0.4,520)));
+    ws=Math.min(70,fs*0.18);
+    fx=Math.max(16,Math.floor(W*0.27-fs/2));fy=top+Math.max(0,(H-top-fs-ws*1.4-20)/2);
+    tx=fx+fs+30;ty=top;tw=W-tx-16;th=H-top-90;
+  }else{
+    fs=Math.floor(Math.max(150,Math.min(W-40,H*0.38,520)));
+    ws=Math.min(70,fs*0.18);
+    fx=Math.floor((W-fs)/2);fy=top;
+    tx=16;ty=fy+fs+ws*1.4+20;tw=W-32;th=H-ty-90;
+  }
+  FS=fs;L={fx:fx,fy:fy,tx:tx,ty:ty,tw:tw,th:Math.max(80,th)};
+  frame.style.left=fx+"px";frame.style.top=fy+"px";frame.style.width=(fs+6)+"px";frame.style.height=(fs+6)+"px";
+  wordEl.style.left=(fx-100)+"px";wordEl.style.width=(fs+206)+"px";wordEl.style.top=(fy+fs+16)+"px";wordEl.style.fontSize=Math.round(ws)+"px";
+}
+function pool(){var a=[];for(var i=0;i<BASE.length;i++)a.push({word:BASE[i][0],emoji:BASE[i][1]});return a.concat(mine);}
+function buildDeck(){
+  var n=parseInt(S.count,10),out=[];
+  while(out.length<n)out=out.concat(shuffle(pool()).slice(0,n-out.length));
+  deck=shuffle(out).sort(function(a,b){return a.word.length-b.word.length;});idx=0;
+}
+function piecesFor(i){var n=deck.length;return i<Math.ceil(n/3)?3:(i<Math.ceil(2*n/3)?4:5);}
+function renderDots(){
+  var d=$("dots"),h="";for(var i=0;i<deck.length;i++)h+='<span class="dot'+(i<idx?" done":(i===idx?" now":""))+'"></span>';d.innerHTML=h;
+}
+function clearPieces(){for(var i=0;i<pieces.length;i++){var e=pieces[i].el;if(e.parentNode)e.parentNode.removeChild(e);}pieces=[];}
+
+function startCard(){
+  if(idx>=deck.length){finishAll();return;}
+  cur=deck[idx];var my=++tok;
+  makeImage(cur,function(cv){if(my===tok)buildBoard(cv);});
+}
+function buildBoard(src){
+  clearPieces();layout();renderDots();placed=0;
+  $("star").className="";$("next").className="btn hidden";
+  wordEl.textContent=cur.word;
+  try{ghost.style.backgroundImage="url("+src.toDataURL("image/jpeg",0.8)+")";}catch(e){}
+  ghost.style.backgroundSize=FS+"px "+FS+"px";ghost.style.opacity=S.ghost?"0.15":"0";
+  hint.setAttribute("width",FS);hint.setAttribute("height",FS);hint.innerHTML="";
+  var dpr=Math.min(2,window.devicePixelRatio||1);
+  var polys=cutSquare(piecesFor(idx));total=polys.length;
+  for(var i=0;i<polys.length;i++){
+    var poly=polys[i],bb=bbox(poly);
+    var bx=bb.x*FS,by=bb.y*FS,bw=Math.max(10,Math.ceil(bb.w*FS)),bh=Math.max(10,Math.ceil(bb.h*FS));
+    var hp=document.createElementNS("http://www.w3.org/2000/svg","polygon");
+    var ps=[];for(var j=0;j<poly.length;j++)ps.push((poly[j][0]*FS).toFixed(1)+","+(poly[j][1]*FS).toFixed(1));
+    hp.setAttribute("points",ps.join(" "));if(!S.ghost)hp.style.display="none";hint.appendChild(hp);
+    var cv=document.createElement("canvas");cv.width=Math.ceil(bw*dpr);cv.height=Math.ceil(bh*dpr);
+    var x=cv.getContext("2d");x.scale(dpr,dpr);
+    x.beginPath();for(j=0;j<poly.length;j++){var px=poly[j][0]*FS-bx,py=poly[j][1]*FS-by;if(j)x.lineTo(px,py);else x.moveTo(px,py);}x.closePath();
+    x.save();x.clip();x.drawImage(src,-bx,-by,FS,FS);x.restore();
+    x.lineWidth=2.5;x.strokeStyle="rgba(255,255,255,.95)";x.lineJoin="round";x.stroke();
+    cv.className="piece free";cv.setAttribute("data-bx",bx);cv.setAttribute("data-by",by);cv.setAttribute("data-bw",bw);cv.setAttribute("data-bh",bh);
+    var p={el:cv,bx:bx,by:by,bw:bw,bh:bh,hp:hp,k:1,tx:0,ty:0,placed:false};
+    pieces.push(p);bindDrag(p);
+    document.getElementById("app").appendChild(cv);
+  }
+  scatter();
+}
+function setSize(p,k){p.el.style.width=(p.bw*k)+"px";p.el.style.height=(p.bh*k)+"px";}
+function scatter(){
+  var TW=L.tw,TH=L.th,gap=14;
+  function tryK(k,order){
+    var rows=[],row={it:[],w:0,h:0};
+    for(var i=0;i<order.length;i++){
+      var p=order[i],w=p.bw*k,h=p.bh*k;if(w>TW)return null;
+      if(row.it.length&&row.w+gap+w>TW){rows.push(row);row={it:[],w:0,h:0};}
+      row.w+=(row.it.length?gap:0)+w;row.h=Math.max(row.h,h);row.it.push({p:p,w:w,h:h});
+    }
+    rows.push(row);var tot=gap*(rows.length-1);for(i=0;i<rows.length;i++)tot+=rows[i].h;
+    return tot<=TH?{rows:rows,tot:tot}:null;
+  }
+  var res=null,K,order;
+  for(K=1;K>=0.3&&!res;K-=0.04){for(var t=0;t<25&&!res;t++){order=shuffle(pieces);res=tryK(K,order);}if(res)break;}
+  if(!res){K=0.3;order=pieces.slice();res={rows:[{it:order.map(function(p){return {p:p,w:p.bw*K,h:p.bh*K};}),w:0,h:0}],tot:0};}
+  var y=L.ty+Math.max(0,(TH-res.tot)/2);
+  for(var r=0;r<res.rows.length;r++){
+    var row=res.rows[r],x=L.tx+Math.max(0,(TW-row.w)/2);
+    for(var i=0;i<row.it.length;i++){
+      var it=row.it[i],p=it.p;p.k=K;p.tx=x;p.ty=y+(row.h-it.h)/2;
+      setSize(p,K);p.el.style.left=p.tx+"px";p.el.style.top=p.ty+"px";x+=it.w+gap;
+    }
+    y+=row.h+gap;
+  }
+}
+
+/* ---------- přetahování (dotyk i myš) ---------- */
+function thr(){return Math.min(140,Math.max(70,FS*0.3));}
+var drag=null;
+function pt(e){var t=e.changedTouches?e.changedTouches[0]:e;return {x:t.clientX,y:t.clientY};}
+function bindDrag(p){
+  function down(e){
+    if(p.placed||drag)return;
+    if(e.cancelable)e.preventDefault();
+    var c=pt(e),r=p.el.getBoundingClientRect();
+    drag={p:p,ox:(c.x-r.left)/p.k,oy:(c.y-r.top)/p.k,sx:c.x,sy:c.y,moved:false};
+    p.el.className="piece free drag";p.el.style.zIndex=++zc;setSize(p,1);
+    move(e);
+  }
+  p.el.addEventListener("touchstart",down,NP);
+  p.el.addEventListener("mousedown",down);
+}
+function dist(p){
+  var fr=frame.getBoundingClientRect(),r=p.el.getBoundingClientRect();
+  return Math.sqrt(Math.pow(r.left-(fr.left+3+p.bx),2)+Math.pow(r.top-(fr.top+3+p.by),2));
+}
+function move(e){
+  if(!drag)return;if(e.cancelable)e.preventDefault();
+  var c=pt(e),p=drag.p;
+  if(Math.abs(c.x-drag.sx)+Math.abs(c.y-drag.sy)>6)drag.moved=true;
+  p.el.style.left=(c.x-drag.ox)+"px";p.el.style.top=(c.y-drag.oy)+"px";
+  var near=dist(p)<thr();p.hp.setAttribute("class",near?"hl":"");
+}
+function up(e){
+  if(!drag)return;move(e);
+  var p=drag.p,moved=drag.moved;drag=null;
+  p.hp.setAttribute("class","");
+  if(dist(p)<thr()){
+    p.placed=true;p.el.className="piece";p.el.style.zIndex="";
+    p.el.parentNode.removeChild(p.el);frame.appendChild(p.el);
+    p.el.style.left=p.bx+"px";p.el.style.top=p.by+"px";setSize(p,1);
+    pop(440+placed*60);placed++;
+    if(placed===total)win();
+  }else{
+    p.el.className="piece free";setSize(p,p.k);p.el.style.left=p.tx+"px";p.el.style.top=p.ty+"px";
+    if(moved){p.el.className="piece free wob";setTimeout(function(){if(!p.placed)p.el.className="piece free";},420);}
+  }
+}
+document.addEventListener("touchmove",move,NP);
+document.addEventListener("touchend",up,NP);
+document.addEventListener("touchcancel",up,NP);
+document.addEventListener("mousemove",move);
+document.addEventListener("mouseup",up);
+
+/* ---------- výhra ---------- */
+function win(){
+  var my=tok,fired=false;
+  $("star").className="go";pop(784);setTimeout(function(){pop(988);},180);
+  setTimeout(function(){$("star").className="";},1800);
+  function go(){if(fired||my!==tok)return;fired=true;setTimeout(function(){if(my===tok)nextCard();},1300);}
+  if(S.voice){speak(cur.word.toLowerCase(),0.75,go);setTimeout(go,5000);}else setTimeout(go,2500);
+}
+function nextCard(){idx++;if(idx>=deck.length){idx=deck.length;renderDots();finishAll();}else startCard();}
+var finished=false;
+function finishAll(){
+  finished=true;clearPieces();wordEl.textContent="";hint.innerHTML="";ghost.style.opacity="0";
+  $("star").className="go";$("next").textContent="Hrát znovu";$("next").className="btn";
+  if(S.voice)speak("skvělé",0.8);
+}
+tap($("next"),function(){if(finished){finished=false;$("star").className="";buildDeck();startCard();}else nextCard();});
+tap(wordEl,function(){if(cur&&placed<total)speak(cur.word.toLowerCase(),0.75);});
+
+/* ---------- start ---------- */
+var started=false,unlocked=false;
+function unlock(){
+  if(unlocked)return;unlocked=true;
+  try{var AC=window.AudioContext||window.webkitAudioContext;if(AC&&!actx)actx=new AC();if(actx&&actx.resume)actx.resume();}catch(e){}
+  if(S.voice)speak("začínáme",0.85);
+}
+function begin(e){if(e&&e.cancelable)e.preventDefault();if(started)return;started=true;$("start").className="hidden";}
+var st=$("start");
+st.addEventListener("touchstart",begin,NP);
+st.addEventListener("mousedown",begin);
+st.addEventListener("pointerdown",begin);
+st.addEventListener("click",begin);
+/* hlas a zvuk se odemknou při prvním dokončeném dotyku kdekoli */
+document.addEventListener("touchend",unlock,true);
+document.addEventListener("click",unlock,true);
+document.addEventListener("mouseup",unlock,true);
+
+/* ---------- nastavení (podržet ozubené kolo) ---------- */
+var holdT=null,gear=$("gear");
+function gDown(e){if(e.cancelable)e.preventDefault();clearTimeout(holdT);holdT=setTimeout(openSettings,900);}
+function gUp(){clearTimeout(holdT);}
+gear.addEventListener("touchstart",gDown,NP);gear.addEventListener("mousedown",gDown);
+gear.addEventListener("touchend",gUp);gear.addEventListener("mouseup",gUp);gear.addEventListener("mouseleave",gUp);
+function openSettings(){
+  $("sGhost").checked=S.ghost;$("sVoice").checked=S.voice;$("sSound").checked=S.sound;$("sCount").value=S.count;
+  renderMine();$("modal").className="";
+}
+$("close").addEventListener("click",function(){
+  S.ghost=$("sGhost").checked;S.voice=$("sVoice").checked;S.sound=$("sSound").checked;S.count=$("sCount").value;
+  save();$("modal").className="hidden";finished=false;buildDeck();startCard();
+});
+function renderMine(){
+  var m=$("mine");m.innerHTML="";
+  if(!mine.length){m.innerHTML='<div style="color:#888;font-size:15px;padding:4px 0">Zatím žádné.</div>';return;}
+  mine.forEach(function(c,i){
+    var r=document.createElement("div");r.className="cardrow";
+    var im=document.createElement("img");im.src=c.img;
+    var b=document.createElement("span");b.className="small red";b.textContent="Smazat";
+    b.addEventListener("click",function(){mine.splice(i,1);save();renderMine();});
+    r.appendChild(im);r.appendChild(document.createTextNode(c.word));r.appendChild(b);m.appendChild(r);
+  });
+}
+var newImg=null;
+$("nPhotoBtn").addEventListener("click",function(){$("nPhoto").click();});
+$("nPhoto").addEventListener("change",function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    var im=new Image();
+    im.onload=function(){
+      var c=document.createElement("canvas");c.width=c.height=600;var x=c.getContext("2d");
+      var s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,600,600);
+      newImg=c.toDataURL("image/jpeg",0.82);$("nInfo").textContent="Fotka načtena ✓";
+    };
+    im.src=rd.result;
+  };
+  rd.readAsDataURL(f);
+});
+$("nAdd").addEventListener("click",function(){
+  var w=$("nWord").value.replace(/^\s+|\s+$/g,"").toUpperCase();
+  if(!w||!newImg){$("nInfo").textContent="Je potřeba slovo i fotka.";return;}
+  if(w.length<2||w.length>10){$("nInfo").textContent="Slovo může mít 2 až 10 písmen.";return;}
+  mine.push({word:w,img:newImg});save();$("nWord").value="";newImg=null;$("nInfo").textContent="Přidáno ✓";renderMine();
+});
+
+var rt=null;
+window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(function(){if(cur&&!drag&&idx<deck.length&&!finished&&placed<total)startCard();},250);});
+try{speechSynthesis.getVoices();}catch(e){}
+buildDeck();startCard();
+})();
+</script>
+</body>
+</html>
