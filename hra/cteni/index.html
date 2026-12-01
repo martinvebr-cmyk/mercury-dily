@@ -126,9 +126,41 @@
     <button class="mbtn" data-go="D"><span>📅</span>Co dnes budeme dělat</button>
     <button class="mbtn" data-go="H"><span>👨‍👩‍👦</span>Kdo je to?</button>
     <button class="mbtn" data-go="M"><span>🃏</span>Pexeso</button>
+    <button class="mbtn" data-go="R"><span>🗣️</span>Opakuj po mně</button>
+    <button class="mbtn" data-go="S"><span>🥁</span>Slabiky</button>
     <button class="mbtn" id="puzzleBtn"><span>🧩</span>Skládej obrázky</button>
     <button class="mbtn" data-go="G"><span>⏳</span>Čekám</button>
   </div>
+</section>
+
+<!-- R: opakuj po mne -->
+<section class="screen" id="gR">
+  <header>
+    <button class="ib home" aria-label="Domů">🏠</button>
+    <div class="bar"><div class="barfill"></div></div><div class="count"></div>
+    <button class="ib mus" aria-label="Hudba">🎵</button>
+  </header>
+  <main>
+    <div class="card"><div class="pic"></div></div>
+    <div class="choices">
+      <button class="choice" id="rAgain">🔊</button>
+      <button class="choice" id="rDone">✅</button>
+    </div>
+  </main>
+</section>
+
+<!-- S: slabiky -->
+<section class="screen" id="gS">
+  <header>
+    <button class="ib home" aria-label="Domů">🏠</button>
+    <div class="bar"><div class="barfill"></div></div><div class="count"></div>
+    <button class="ib mus" aria-label="Hudba">🎵</button>
+  </header>
+  <main>
+    <div class="card"><div class="pic"></div></div>
+    <div class="choices" id="sRow"></div>
+    <button class="nextbtn">➜</button>
+  </main>
 </section>
 
 <!-- A: skládej slovo -->
@@ -408,7 +440,64 @@ function startM(){
 }
 $("puzzleBtn").onclick = function(){ location.href = "../"; };
 
-var STARTERS = {M:function(){startM();},A:function(){startA();},B:function(){startB("word");},E:function(){startB("listen");},F:function(){startB("first");},C:function(){startC();},D:function(){startD();},G:function(){startG();},H:function(){startB("who");}};
+// ===== R: opakuj po mne =====
+var SYL = {"KOČKA":"KOČ|KA","KRÁVA":"KRÁ|VA","MLÉKO":"MLÉ|KO","BANÁN":"BA|NÁN","HOUBA":"HOU|BA","VEJCE":"VEJ|CE","ŽELVA":"ŽEL|VA","AUTO":"AU|TO","KOLO":"KO|LO","RYBA":"RY|BA","UCHO":"U|CHO","MOŘE":"MO|ŘE","SOVA":"SO|VA","SLUNCE":"SLUN|CE","JAHODA":"JA|HO|DA","HRUŠKA":"HRUŠ|KA","KAMION":"KA|MI|ON","MEDVĚD":"ME|DVĚD","BALÓNEK":"BA|LÓ|NEK","LETADLO":"LE|TAD|LO","TRAKTOR":"TRAK|TOR","TELEFON":"TE|LE|FON","PONOŽKA":"PO|NOŽ|KA","KVĚTINA":"KVĚ|TI|NA","ZMRZLINA":"ZMRZ|LI|NA","JABLKO":"JAB|LKO","CITRON":"CI|TRON","ČEPICE":"ČE|PI|CE","ŽÁROVKA":"ŽÁ|ROV|KA","KROKODÝL":"KRO|KO|DÝL","BOTA":"BO|TA","RUKA":"RU|KA","KNIHA":"KNI|HA","OVCE":"OV|CE","PRASE":"PRA|SE","ŽÁBA":"ŽÁ|BA","BANÁNEK":"BA|NÁ|NEK"};
+var R = {items:[], idx:0, el:null};
+function rBar(){ var el = R.el; el.querySelector(".barfill").style.width = (R.idx/R.items.length*100) + "%"; el.querySelector(".count").textContent = (R.idx+1) + "/" + R.items.length; }
+function startR(){
+  R.el = $("gR"); R.items = shuffle(pool().slice()).slice(0,8); R.idx = 0; show("gR"); loadR();
+}
+function loadR(){
+  var it = R.items[R.idx]; rBar();
+  setPic(R.el.querySelector(".pic"), it);
+  setTimeout(function(){ if(cur === "gR" && R.items[R.idx] === it) speak(it.word); }, 450);
+}
+$("rAgain").onclick = function(){ var it = R.items[R.idx]; if(it) speak(it.word); };
+$("rDone").onclick = function(){
+  var it = R.items[R.idx]; if(!it) return;
+  stat(it.word).ok++; jingle(); confetti(); finish();
+  if(R.idx >= R.items.length-1){ $("end").classList.add("show"); return; }
+  R.idx++; setTimeout(function(){ if(cur === "gR") loadR(); }, 900);
+};
+
+// ===== S: slabiky =====
+var SB = {items:[], idx:0, el:null, left:0};
+function startS(){
+  SB.el = $("gS");
+  var src = pool().filter(function(x){ return SYL[x.word]; });
+  if(src.length < 3) src = WORDS1.concat(WORDS2).filter(function(w){ return SYL[w[0]]; }).map(function(w){ return {word:w[0], pic:w[1]}; });
+  SB.items = shuffle(src.slice()).slice(0,8); SB.idx = 0; show("gS"); loadS();
+}
+function loadS(){
+  var it = SB.items[SB.idx];
+  SB.el.querySelector(".barfill").style.width = (SB.idx/SB.items.length*100) + "%";
+  SB.el.querySelector(".count").textContent = (SB.idx+1) + "/" + SB.items.length;
+  setPic(SB.el.querySelector(".pic"), it);
+  SB.el.querySelector(".nextbtn").classList.remove("show");
+  var parts = SYL[it.word].split("|"); SB.left = parts.length;
+  var row = $("sRow"); row.innerHTML = "";
+  parts.forEach(function(sy, i){
+    var b = document.createElement("button"); b.className = "choice"; b.textContent = sy;
+    b.onclick = function(){
+      if(b.classList.contains("ok")) { speak(sy); return; }
+      b.classList.add("ok"); tone(440+i*110,0,.2); speak(sy); SB.left--;
+      if(SB.left === 0){
+        stat(it.word).ok++; finish();
+        setTimeout(function(){ jingle(); confetti(); speak(it.word); }, 900);
+        setTimeout(function(){ if(cur === "gS") SB.el.querySelector(".nextbtn").onclick(); }, 3600);
+      }
+    };
+    row.appendChild(b);
+  });
+}
+document.getElementById("gS").querySelector(".nextbtn").onclick = function(){
+  if(SB.idx >= SB.items.length-1){ $("end").classList.add("show"); return; }
+  SB.idx++; loadS();
+};
+document.getElementById("gS").querySelector(".pic").onclick = function(){ var it = SB.items[SB.idx]; if(it) speak(it.word); };
+document.getElementById("gR").querySelector(".pic").onclick = function(){ var it = R.items[R.idx]; if(it) speak(it.word); };
+
+var STARTERS = {R:function(){startR();},S:function(){startS();},M:function(){startM();},A:function(){startA();},B:function(){startB("word");},E:function(){startB("listen");},F:function(){startB("first");},C:function(){startC();},D:function(){startD();},G:function(){startG();},H:function(){startB("who");}};
 var gos = document.querySelectorAll("[data-go]");
 for(var g=0; g<gos.length; g++) gos[g].onclick = function(){ startMusic(); var k = this.getAttribute("data-go"); STARTERS[k](); };
 
