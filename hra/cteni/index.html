@@ -46,14 +46,17 @@
   #menu h1{margin:6px 0 0;font-size:min(7vh,11vw)}
   #stars{font-size:22px;opacity:.85;min-height:28px}
   #menugrid{flex:1;width:100%;max-width:760px;display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:14px 0;align-content:center}
-  .mbtn{border:0;border-radius:28px;background:#fff;box-shadow:0 8px 0 #ecd9a8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:min(3.4vh,6vw);font-weight:800;color:var(--ink);min-height:min(26vh,34vw);padding:8px;text-align:center}
-  .mbtn span{font-size:min(11vh,20vw);line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+  .mbtn{border:0;border-radius:28px;background:#fff;box-shadow:0 8px 0 #ecd9a8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:min(2.8vh,5vw);font-weight:800;color:var(--ink);min-height:min(19vh,28vw);padding:8px;text-align:center}
+  .mbtn span{font-size:min(8vh,15vw);line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
   .mbtn:active{transform:translateY(5px);box-shadow:0 3px 0 #ecd9a8}
   /* choices */
   .choices{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;width:100%}
   .choice{min-width:min(26vw,200px);padding:16px 22px;border:0;border-radius:24px;background:var(--tile);box-shadow:0 7px 0 var(--tile-edge);font-size:min(7vh,11vw);font-weight:800;color:var(--ink);letter-spacing:.08em}
   .choice:active{transform:translateY(5px);box-shadow:0 2px 0 var(--tile-edge)}
   .choice.ok{background:#8be0a8;box-shadow:0 7px 0 #3fa766}
+  .choice.hint{outline:6px solid var(--green);animation:pulse2 1s infinite}
+  .choice.pc{min-width:0;padding:8px 16px;letter-spacing:0;font-size:min(13vh,22vw);line-height:1.1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;display:flex;align-items:center;justify-content:center}
+  .choice.pc img{height:min(14vh,22vw);max-width:34vw;border-radius:12px;object-fit:contain}
   .things{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:min(88vw,640px);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:min(13vh,18vw);line-height:1.1}
   .things.many{font-size:min(10vh,14vw)}
   /* denni rezim */
@@ -92,6 +95,7 @@
   @keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
   @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
   @keyframes pulse{0%,100%{border-color:#b9c4d6}50%{border-color:var(--blue)}}
+  @keyframes pulse2{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
   @keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.9}}
 </style>
 </head>
@@ -109,6 +113,8 @@
   <div id="menugrid">
     <button class="mbtn" data-go="A"><span>🔤</span>Skládej slovo</button>
     <button class="mbtn" data-go="B"><span>👀</span>Které slovo?</button>
+    <button class="mbtn" data-go="E"><span>👂</span>Poslouchej a najdi</button>
+    <button class="mbtn" data-go="F"><span>🔡</span>První písmeno</button>
     <button class="mbtn" data-go="C"><span>🔢</span>Kolik?</button>
     <button class="mbtn" data-go="D"><span>📅</span>Co dnes budeme dělat</button>
   </div>
@@ -177,11 +183,13 @@
 var WORDS1 = [
   ["PES","🐶"],["DŮM","🏠"],["MÍČ","⚽"],["NOS","👃"],["ZUB","🦷"],["SÝR","🧀"],["LOĎ","🚢"],["KŮŇ","🐴"],
   ["AUTO","🚗"],["KOLO","🚲"],["SLON","🐘"],["RYBA","🐟"],["UCHO","👂"],["MOŘE","🌊"],["SOVA","🦉"],["VLAK","🚂"],
-  ["KOČKA","🐱"],["KRÁVA","🐄"],["MLÉKO","🥛"],["BANÁN","🍌"],["HOUBA","🍄"],["VEJCE","🥚"],["ŽELVA","🐢"],["STROM","🌳"]
+  ["KOČKA","🐱"],["KRÁVA","🐄"],["MLÉKO","🥛"],["BANÁN","🍌"],["HOUBA","🍄"],["VEJCE","🥚"],["ŽELVA","🐢"],["STROM","🌳"],
+  ["LEV","🦁"],["HAD","🐍"],["MED","🍯"],["RUKA","✋"],["KLÍČ","🔑"],["BOTA","👟"],["OVCE","🐑"],["PRASE","🐷"],["MRKEV","🥕"],["KNIHA","📖"],["ŽÁBA","🐸"],["KRAB","🦀"]
 ];
 var WORDS2 = [
   ["SLUNCE","☀️"],["JAHODA","🍓"],["HRUŠKA","🍐"],["KAMION","🚚"],["MEDVĚD","🐻"],["BALÓNEK","🎈"],["LETADLO","✈️"],
-  ["TRAKTOR","🚜"],["TELEFON","📱"],["PONOŽKA","🧦"],["KVĚTINA","🌸"],["ZMRZLINA","🍦"]
+  ["TRAKTOR","🚜"],["TELEFON","📱"],["PONOŽKA","🧦"],["KVĚTINA","🌸"],["ZMRZLINA","🍦"],
+  ["JABLKO","🍎"],["CITRON","🍋"],["ČEPICE","🧢"],["ŽÁROVKA","💡"],["KROKODÝL","🐊"]
 ];
 var ACTS = [
   ["vstat","Vstávání","🛏️"],["zuby","Čistění zubů","🪥"],["snidane","Snídaně","🥣"],["obleceni","Oblékání","👕"],
@@ -324,7 +332,7 @@ $("musicM").onclick = toggleMusic;
 document.addEventListener("pointerdown", function(){ startMusic(); });
 document.addEventListener("contextmenu", function(e){ e.preventDefault(); });
 var gos = document.querySelectorAll("[data-go]");
-for(var g=0; g<gos.length; g++) gos[g].onclick = function(){ startMusic(); var k = this.getAttribute("data-go"); ({A:startA,B:startB,C:startC,D:startD})[k](); };
+for(var g=0; g<gos.length; g++) gos[g].onclick = function(){ startMusic(); var k = this.getAttribute("data-go"); ({A:startA,B:function(){startB("word");},E:function(){startB("listen");},F:function(){startB("first");},C:startC,D:startD})[k](); };
 
 // ===== společné: kolo =====
 function Round(scr){ this.el = $(scr); this.idx = 0; this.items = []; }
@@ -420,28 +428,46 @@ function attachTile(t){
   t.addEventListener("pointercancel", end);
 }
 
-// ===== B: Které slovo? =====
-var B = new Round("gB"), bCur = null, bLock = false;
-function startB(){ B.items = shuffle(pool()).slice(0, 10); B.idx = 0; show("gB"); loadB(); }
+// ===== B: Které slovo? / Poslouchej / První písmeno =====
+var B = new Round("gB"), bCur = null, bLock = false, bMode = "word", bErr = 0, bKey = "";
+function startB(mode){ bMode = mode; B.items = shuffle(pool()).slice(0, 10); B.idx = 0; show("gB"); loadB(); }
 function loadB(){
-  bLock = false; bCur = B.items[B.idx];
-  setPic(B.el.querySelector(".pic"), bCur);
+  bLock = false; bErr = 0; bCur = B.items[B.idx];
+  var pic = B.el.querySelector(".pic");
+  if(bMode === "listen"){
+    pic.textContent = "🔊";
+    var me = bCur; setTimeout(function(){ if(cur === "gB" && bCur === me) speak(me.word); }, 500);
+  } else setPic(pic, bCur);
   B.progress(0); B.el.querySelector(".nextbtn").classList.remove("show");
   var others = shuffle(pool().filter(function(x){ return x.word !== bCur.word; }));
-  others.sort(function(x,y){ return Math.abs(x.word.length-bCur.word.length) - Math.abs(y.word.length-bCur.word.length) + (Math.random()-.5)*2; });
-  var opts = shuffle([bCur.word, others[0].word, others[1].word]);
+  var opts = [];
+  if(bMode === "first"){
+    bKey = bCur.word.charAt(0);
+    var ls = [bKey];
+    others.forEach(function(o){ var l = o.word.charAt(0); if(ls.length < 3 && ls.indexOf(l) < 0) ls.push(l); });
+    opts = shuffle(ls).map(function(l){ return {key:l, say:l}; });
+  } else if(bMode === "listen"){
+    bKey = bCur.word;
+    opts = shuffle([bCur, others[0], others[1]]).map(function(x){ return {key:x.word, say:x.word, item:x}; });
+  } else {
+    bKey = bCur.word;
+    others.sort(function(x,y){ return Math.abs(x.word.length-bCur.word.length) - Math.abs(y.word.length-bCur.word.length) + (Math.random()-.5)*2; });
+    opts = shuffle([bCur.word, others[0].word, others[1].word]).map(function(w){ return {key:w, say:w}; });
+  }
   var box = B.el.querySelector(".choices"); box.innerHTML = "";
-  opts.forEach(function(w){
-    var b = document.createElement("button"); b.className = "choice"; b.textContent = w;
+  opts.forEach(function(o){
+    var b = document.createElement("button"); b.className = "choice"; b.dataset.key = o.key;
+    if(o.item){ b.classList.add("pc"); setPic(b, o.item); } else b.textContent = o.key;
     b.onclick = function(){
       if(bLock) return;
-      if(w === bCur.word){
-        bLock = true; stat(w).ok++; b.classList.add("ok"); jingle(); confetti();
-        setTimeout(function(){ speak(w); }, 350); B.progress(1); finish();
+      if(o.key === bKey){
+        bLock = true; stat(bCur.word).ok++; b.classList.add("ok"); jingle(); confetti();
+        setTimeout(function(){ speak(bCur.word); }, 350); B.progress(1); finish();
         setTimeout(function(){ if(cur === "gB") B.el.querySelector(".nextbtn").onclick(); }, 2600);
       } else {
-        stat(bCur.word).err++; save();
-        b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); speak(w);
+        stat(bCur.word).err++; save(); bErr++;
+        b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); speak(o.say);
+        if(bErr >= 2){ [].forEach.call(box.children, function(x){ if(x.dataset.key === bKey) x.classList.add("hint"); }); }
       }
     };
     box.appendChild(b);
@@ -454,14 +480,14 @@ B.el.querySelector(".nextbtn").onclick = function(){
 B.el.querySelector(".pic").onclick = function(){ if(bCur) speak(bCur.word); };
 
 // ===== C: Kolik? =====
-var C = new Round("gC"), cN = 0, cLock = false;
+var C = new Round("gC"), cN = 0, cLock = false, cErr = 0;
 function startC(){
   var max = S.level === 1 ? 5 : 10, a = [];
   for(var i=0;i<8;i++) a.push(1 + Math.floor(Math.random()*max));
   C.items = a; C.idx = 0; C.max = max; show("gC"); loadC();
 }
 function loadC(){
-  cLock = false; cN = C.items[C.idx];
+  cLock = false; cErr = 0; cN = C.items[C.idx];
   var th = THINGS[Math.floor(Math.random()*THINGS.length)];
   var box = C.el.querySelector(".things"); box.textContent = ""; box.classList.toggle("many", cN > 5);
   for(var i=0;i<cN;i++){ var s = document.createElement("span"); s.textContent = th; box.appendChild(s); }
@@ -478,7 +504,8 @@ function loadC(){
         cLock = true; b.classList.add("ok"); jingle(); confetti();
         setTimeout(function(){ speak(NUMW[n]); }, 350); C.progress(1); finish();
         setTimeout(function(){ if(cur === "gC") C.el.querySelector(".nextbtn").onclick(); }, 2600);
-      } else { b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); speak(NUMW[n]); }
+      } else { b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); speak(NUMW[n]); cErr++;
+        if(cErr >= 2){ [].forEach.call(ch.children, function(x){ if(+x.textContent === cN) x.classList.add("hint"); }); } }
     };
     ch.appendChild(b);
   });
