@@ -46,8 +46,8 @@
   #menu h1{margin:6px 0 0;font-size:min(7vh,11vw)}
   #stars{font-size:22px;opacity:.85;min-height:28px}
   #menugrid{flex:1;width:100%;max-width:760px;display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:14px 0;align-content:center}
-  .mbtn{border:0;border-radius:28px;background:#fff;box-shadow:0 8px 0 #ecd9a8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:min(2.8vh,5vw);font-weight:800;color:var(--ink);min-height:min(19vh,28vw);padding:8px;text-align:center}
-  .mbtn span{font-size:min(8vh,15vw);line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+  .mbtn{border:0;border-radius:28px;background:#fff;box-shadow:0 8px 0 #ecd9a8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:min(2.8vh,5vw);font-weight:800;color:var(--ink);min-height:min(16vh,24vw);padding:6px;text-align:center}
+  .mbtn span{font-size:min(7vh,13vw);line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
   .mbtn:active{transform:translateY(5px);box-shadow:0 3px 0 #ecd9a8}
   /* choices */
   .choices{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;width:100%}
@@ -57,6 +57,8 @@
   .choice.hint{outline:6px solid var(--green);animation:pulse2 1s infinite}
   .choice.pc{min-width:0;padding:8px 16px;letter-spacing:0;font-size:min(13vh,22vw);line-height:1.1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;display:flex;align-items:center;justify-content:center}
   .choice.pc img{height:min(14vh,22vw);max-width:34vw;border-radius:12px;object-fit:contain}
+  #clock{width:min(46vh,80vw);height:min(46vh,80vw);border-radius:50%;background:#e7ecf3;display:flex;align-items:center;justify-content:center;font-size:min(9vh,16vw);font-weight:800;color:var(--ink);box-shadow:0 8px 0 #ecd9a8}
+  #clockIn{width:78%;height:78%;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center}
   .things{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:min(88vw,640px);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:min(13vh,18vw);line-height:1.1}
   .things.many{font-size:min(10vh,14vw)}
   /* denni rezim */
@@ -117,6 +119,8 @@
     <button class="mbtn" data-go="F"><span>🔡</span>První písmeno</button>
     <button class="mbtn" data-go="C"><span>🔢</span>Kolik?</button>
     <button class="mbtn" data-go="D"><span>📅</span>Co dnes budeme dělat</button>
+    <button class="mbtn" data-go="H"><span>👨‍👩‍👦</span>Kdo je to?</button>
+    <button class="mbtn" data-go="G"><span>⏳</span>Čekám</button>
   </div>
 </section>
 
@@ -172,6 +176,27 @@
   </header>
   <div id="daylist"></div>
 </section>
+
+<!-- G: čekám -->
+<section class="screen" id="gG">
+  <header>
+    <button class="ib home" aria-label="Domů">🏠</button>
+    <div style="flex:1"></div>
+    <button class="ib mus" aria-label="Hudba">🎵</button>
+  </header>
+  <main>
+    <div id="waitPick" style="display:flex;flex-direction:column;align-items:center;gap:18px">
+      <h1 style="margin:0;font-size:min(7vh,11vw)">Jak dlouho čekáme?</h1>
+      <div class="choices" id="waitBtns"></div>
+    </div>
+    <div id="waitView" style="display:none;flex-direction:column;align-items:center;gap:18px">
+      <div id="clock"><div id="clockIn"><div id="clockT">0:00</div></div></div>
+      <button class="nextbtn show" id="waitBack" style="font-size:26px">Znovu</button>
+    </div>
+  </main>
+</section>
+
+<div class="overlay" id="msg"><div class="big" style="font-size:min(20vh,40vw)">📷</div><h1 style="font-size:min(5vh,8vw);padding:0 20px">Rodič: v nastavení (⚙️) přidejte aspoň 2 vlastní slova s fotkou, např. jména rodiny.</h1><button class="nextbtn show" id="msgOk">🏠</button></div>
 
 <div class="overlay" id="reward"><div class="big">🌟</div><h1>Hvězdička!</h1><button class="nextbtn show" id="rewardOk">➜</button></div>
 <div class="overlay" id="end"><div class="big">🏆</div><h1>Výborně!</h1><button class="nextbtn show" id="endOk">🏠</button></div>
@@ -313,7 +338,8 @@ function show(id){
 }
 function goMenu(){
   try{ speechSynthesis.cancel(); }catch(e){}
-  $("reward").classList.remove("show"); $("end").classList.remove("show");
+  $("reward").classList.remove("show"); $("end").classList.remove("show"); $("msg").classList.remove("show");
+  if(typeof wTimer !== "undefined" && wTimer){ clearInterval(wTimer); wTimer = null; }
   $("stars").textContent = S.stars ? ("⭐ " + S.stars) : "";
   show("menu");
 }
@@ -326,13 +352,15 @@ function finish(){
 }
 $("rewardOk").onclick = function(){ $("reward").classList.remove("show"); };
 $("endOk").onclick = function(){ goMenu(); };
+$("msgOk").onclick = function(){ goMenu(); };
 var homes = document.querySelectorAll(".home"); for(var h=0;h<homes.length;h++) homes[h].onclick = goMenu;
 var muss = document.querySelectorAll(".mus"); for(var m=0;m<muss.length;m++) muss[m].onclick = toggleMusic;
 $("musicM").onclick = toggleMusic;
 document.addEventListener("pointerdown", function(){ startMusic(); });
 document.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+var STARTERS = {A:function(){startA();},B:function(){startB("word");},E:function(){startB("listen");},F:function(){startB("first");},C:function(){startC();},D:function(){startD();},G:function(){startG();},H:function(){startB("who");}};
 var gos = document.querySelectorAll("[data-go]");
-for(var g=0; g<gos.length; g++) gos[g].onclick = function(){ startMusic(); var k = this.getAttribute("data-go"); ({A:startA,B:function(){startB("word");},E:function(){startB("listen");},F:function(){startB("first");},C:startC,D:startD})[k](); };
+for(var g=0; g<gos.length; g++) gos[g].onclick = function(){ startMusic(); var k = this.getAttribute("data-go"); STARTERS[k](); };
 
 // ===== společné: kolo =====
 function Round(scr){ this.el = $(scr); this.idx = 0; this.items = []; }
@@ -430,7 +458,15 @@ function attachTile(t){
 
 // ===== B: Které slovo? / Poslouchej / První písmeno =====
 var B = new Round("gB"), bCur = null, bLock = false, bMode = "word", bErr = 0, bKey = "";
-function startB(mode){ bMode = mode; B.items = shuffle(pool()).slice(0, 10); B.idx = 0; show("gB"); loadB(); }
+var bSrc = [];
+function startB(mode){
+  bMode = mode;
+  if(mode === "who"){
+    bSrc = S.custom.map(function(c){ return {word:c.w, pic:c.e||"⭐", img:c.img}; });
+    if(bSrc.length < 2){ $("msg").classList.add("show"); return; }
+  } else bSrc = pool();
+  B.items = shuffle(bSrc.slice()).slice(0, 10); B.idx = 0; show("gB"); loadB();
+}
 function loadB(){
   bLock = false; bErr = 0; bCur = B.items[B.idx];
   var pic = B.el.querySelector(".pic");
@@ -439,7 +475,7 @@ function loadB(){
     var me = bCur; setTimeout(function(){ if(cur === "gB" && bCur === me) speak(me.word); }, 500);
   } else setPic(pic, bCur);
   B.progress(0); B.el.querySelector(".nextbtn").classList.remove("show");
-  var others = shuffle(pool().filter(function(x){ return x.word !== bCur.word; }));
+  var others = shuffle(bSrc.filter(function(x){ return x.word !== bCur.word; }));
   var opts = [];
   if(bMode === "first"){
     bKey = bCur.word.charAt(0);
@@ -448,11 +484,11 @@ function loadB(){
     opts = shuffle(ls).map(function(l){ return {key:l, say:l}; });
   } else if(bMode === "listen"){
     bKey = bCur.word;
-    opts = shuffle([bCur, others[0], others[1]]).map(function(x){ return {key:x.word, say:x.word, item:x}; });
+    opts = shuffle([bCur].concat(others.slice(0,2))).map(function(x){ return {key:x.word, say:x.word, item:x}; });
   } else {
     bKey = bCur.word;
     others.sort(function(x,y){ return Math.abs(x.word.length-bCur.word.length) - Math.abs(y.word.length-bCur.word.length) + (Math.random()-.5)*2; });
-    opts = shuffle([bCur.word, others[0].word, others[1].word]).map(function(w){ return {key:w, say:w}; });
+    opts = shuffle([bCur.word].concat(others.slice(0,2).map(function(o){ return o.word; }))).map(function(w){ return {key:w, say:w}; });
   }
   var box = B.el.querySelector(".choices"); box.innerHTML = "";
   opts.forEach(function(o){
@@ -637,8 +673,42 @@ function drawStats(){
 }
 $("gear").onclick = openPanel;
 
+// ===== G: Čekám =====
+var wTimer = null, wEnd = 0, wTotal = 0;
+function startG(){
+  show("gG"); $("waitPick").style.display = "flex"; $("waitView").style.display = "none";
+  var box = $("waitBtns"); box.innerHTML = "";
+  [1,2,3,5,10].forEach(function(m){
+    var b = document.createElement("button"); b.className = "choice"; b.textContent = m + (m === 1 ? " minuta" : (m < 5 ? " minuty" : " minut"));
+    b.style.fontSize = "min(5vh,8vw)";
+    b.onclick = function(){ runWait(m); };
+    box.appendChild(b);
+  });
+}
+function fmt(ms){ var s = Math.max(0, Math.ceil(ms/1000)); return Math.floor(s/60) + ":" + (s%60 < 10 ? "0" : "") + (s%60); }
+function runWait(m){
+  $("waitPick").style.display = "none"; $("waitView").style.display = "flex";
+  wTotal = m*60000; wEnd = Date.now() + wTotal; $("waitBack").style.display = "none";
+  if(wTimer) clearInterval(wTimer);
+  var tick = function(){
+    var left = wEnd - Date.now();
+    if(left <= 0){
+      clearInterval(wTimer); wTimer = null;
+      $("clock").style.background = "var(--green)"; $("clockT").textContent = "Hotovo!";
+      jingle(); setTimeout(jingle, 900); confetti(); speak("hotovo");
+      $("waitBack").style.display = "block"; return;
+    }
+    var deg = Math.round(left / wTotal * 360);
+    $("clock").style.background = "conic-gradient(var(--green) " + deg + "deg, #e7ecf3 0)";
+    $("clockT").textContent = fmt(left);
+  };
+  tick(); wTimer = setInterval(tick, 250);
+}
+$("waitBack").onclick = function(){ startG(); };
+
 syncMusicBtns();
 goMenu();
+(function(){ var q = (location.search.match(/[?&]g=([A-Z])/) || [])[1]; if(q && STARTERS[q]) STARTERS[q](); })();
 </script>
 </body>
 </html>
