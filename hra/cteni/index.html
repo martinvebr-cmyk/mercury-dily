@@ -99,6 +99,11 @@
   @keyframes pulse{0%,100%{border-color:#b9c4d6}50%{border-color:var(--blue)}}
   @keyframes pulse2{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
   @keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.9}}
+  #memGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:min(2vh,2vw);width:min(92vw,78vh);margin:0 auto}
+  .mcard{position:relative;aspect-ratio:1/1;border:0;border-radius:18px;background:#4a8fd6;box-shadow:0 6px 0 #2f6fb0;font-size:min(8vh,12vw);color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0}
+  .mcard img{width:100%;height:100%;object-fit:cover}
+  .mcard.up{background:#fff;box-shadow:0 6px 0 #ecd9a8;color:#000;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+  .mcard.ok{background:#e4f6e4;box-shadow:0 6px 0 #9fd49f;color:#000;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 </style>
 </head>
 <body>
@@ -120,6 +125,8 @@
     <button class="mbtn" data-go="C"><span>🔢</span>Kolik?</button>
     <button class="mbtn" data-go="D"><span>📅</span>Co dnes budeme dělat</button>
     <button class="mbtn" data-go="H"><span>👨‍👩‍👦</span>Kdo je to?</button>
+    <button class="mbtn" data-go="M"><span>🃏</span>Pexeso</button>
+    <button class="mbtn" id="puzzleBtn"><span>🧩</span>Skládej obrázky</button>
     <button class="mbtn" data-go="G"><span>⏳</span>Čekám</button>
   </div>
 </section>
@@ -175,6 +182,16 @@
     <button class="ib mus" aria-label="Hudba">🎵</button>
   </header>
   <div id="daylist"></div>
+</section>
+
+<!-- M: pexeso -->
+<section class="screen" id="gM">
+  <header>
+    <button class="ib home" aria-label="Domů">🏠</button>
+    <div style="flex:1"></div>
+    <button class="ib mus" aria-label="Hudba">🎵</button>
+  </header>
+  <main><div id="memGrid"></div></main>
 </section>
 
 <!-- G: čekám -->
@@ -358,7 +375,40 @@ var muss = document.querySelectorAll(".mus"); for(var m=0;m<muss.length;m++) mus
 $("musicM").onclick = toggleMusic;
 document.addEventListener("pointerdown", function(){ startMusic(); });
 document.addEventListener("contextmenu", function(e){ e.preventDefault(); });
-var STARTERS = {A:function(){startA();},B:function(){startB("word");},E:function(){startB("listen");},F:function(){startB("first");},C:function(){startC();},D:function(){startD();},G:function(){startG();},H:function(){startB("who");}};
+
+// ===== M: pexeso =====
+var memLock = false, memFirst = null, memLeft = 0;
+function startM(){
+  show("gM"); memLock = false; memFirst = null;
+  var items = shuffle(pool().slice()).slice(0,6);
+  var cards = [];
+  items.forEach(function(it){ cards.push(it); cards.push(it); });
+  shuffle(cards); memLeft = items.length;
+  var grid = $("memGrid"); grid.innerHTML = "";
+  cards.forEach(function(it){
+    var b = document.createElement("button"); b.className = "mcard"; b.textContent = "?";
+    b.onclick = function(){
+      if(memLock || b.classList.contains("up") || b.classList.contains("ok")) return;
+      b.classList.add("up"); setPic(b, it); tone(660,0,.15);
+      if(!memFirst){ memFirst = {b:b,it:it}; return; }
+      var f = memFirst; memFirst = null;
+      if(f.it.word === it.word){
+        f.b.classList.remove("up"); b.classList.remove("up"); f.b.classList.add("ok"); b.classList.add("ok");
+        speak(it.word); memLeft--;
+        if(memLeft === 0){ memLock = true; finish(); jingle(); confetti(); setTimeout(function(){ if(cur === "gM") startM(); }, 3200); }
+      } else {
+        memLock = true;
+        setTimeout(function(){
+          f.b.classList.remove("up"); b.classList.remove("up"); f.b.textContent = "?"; b.textContent = "?"; memLock = false;
+        }, 1100);
+      }
+    };
+    grid.appendChild(b);
+  });
+}
+$("puzzleBtn").onclick = function(){ location.href = "../"; };
+
+var STARTERS = {M:function(){startM();},A:function(){startA();},B:function(){startB("word");},E:function(){startB("listen");},F:function(){startB("first");},C:function(){startC();},D:function(){startD();},G:function(){startG();},H:function(){startB("who");}};
 var gos = document.querySelectorAll("[data-go]");
 for(var g=0; g<gos.length; g++) gos[g].onclick = function(){ startMusic(); var k = this.getAttribute("data-go"); STARTERS[k](); };
 
