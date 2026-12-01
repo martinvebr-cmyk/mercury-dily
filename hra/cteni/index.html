@@ -46,6 +46,7 @@
   #menu h1{margin:6px 0 0;font-size:min(7vh,11vw)}
   #stars{font-size:22px;opacity:.85;min-height:28px}
   #menugrid{flex:1;width:100%;max-width:760px;display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:14px 0;align-content:center}
+  .msec{grid-column:1/-1;font-size:min(3.4vh,6vw);font-weight:800;color:var(--ink);padding:6px 4px 0;border-bottom:4px solid #ecd9a8}
   .mbtn{border:0;border-radius:28px;background:#fff;box-shadow:0 8px 0 #ecd9a8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:min(2.8vh,5vw);font-weight:800;color:var(--ink);min-height:min(16vh,24vw);padding:6px;text-align:center}
   .mbtn span{font-size:min(7vh,13vw);line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
   .mbtn:active{transform:translateY(5px);box-shadow:0 3px 0 #ecd9a8}
@@ -118,17 +119,19 @@
   <h1>Kubíkovy hry</h1>
   <div id="stars"></div>
   <div id="menugrid">
+    <div class="msec">🗣️ Logopedie</div>
+    <button class="mbtn" data-go="R"><span>🗣️</span>Opakuj po mně</button>
+    <button class="mbtn" data-go="S"><span>🥁</span>Slabiky</button>
     <button class="mbtn" data-go="A"><span>🔤</span>Skládej slovo</button>
     <button class="mbtn" data-go="B"><span>👀</span>Které slovo?</button>
     <button class="mbtn" data-go="E"><span>👂</span>Poslouchej a najdi</button>
     <button class="mbtn" data-go="F"><span>🔡</span>První písmeno</button>
+    <div class="msec">🎮 Hry</div>
+    <button class="mbtn" data-go="M"><span>🃏</span>Pexeso</button>
+    <button class="mbtn" id="puzzleBtn"><span>🧩</span>Skládej obrázky</button>
     <button class="mbtn" data-go="C"><span>🔢</span>Kolik?</button>
     <button class="mbtn" data-go="D"><span>📅</span>Co dnes budeme dělat</button>
     <button class="mbtn" data-go="H"><span>👨‍👩‍👦</span>Kdo je to?</button>
-    <button class="mbtn" data-go="M"><span>🃏</span>Pexeso</button>
-    <button class="mbtn" data-go="R"><span>🗣️</span>Opakuj po mně</button>
-    <button class="mbtn" data-go="S"><span>🥁</span>Slabiky</button>
-    <button class="mbtn" id="puzzleBtn"><span>🧩</span>Skládej obrázky</button>
     <button class="mbtn" data-go="G"><span>⏳</span>Čekám</button>
   </div>
 </section>
