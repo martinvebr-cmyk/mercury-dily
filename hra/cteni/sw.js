@@ -1,4 +1,4 @@
-var CACHE = "kubik-v1";
+var CACHE = "kubik-v2";
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(["./", "./index.html"]); }).then(function(){ return self.skipWaiting(); }));
 });
@@ -12,10 +12,11 @@ self.addEventListener("fetch", function(e){
   if(r.method !== "GET") return;
   var u = new URL(r.url);
   if(u.origin !== location.origin) return;
+  var key = u.origin + u.pathname;
   e.respondWith(caches.open(CACHE).then(function(c){
-    return c.match(r, {ignoreSearch:true}).then(function(hit){
+    return c.match(key).then(function(hit){
       var net = fetch(r).then(function(res){
-        if(res && res.ok) c.put(r, res.clone());
+        if(res && res.ok) c.put(key, res.clone());
         return res;
       }).catch(function(){ return hit; });
       return hit || net;
