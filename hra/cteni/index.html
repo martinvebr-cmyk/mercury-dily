@@ -126,6 +126,7 @@
     <button class="mbtn" data-go="B"><span>👀</span>Které slovo?</button>
     <button class="mbtn" data-go="E"><span>👂</span>Poslouchej a najdi</button>
     <button class="mbtn" data-go="F"><span>🔡</span>První písmeno</button>
+    <button class="mbtn" data-go="Z"><span>🐮</span>Jak dělá zvířátko?</button>
     <div class="msec">🎮 Hry</div>
     <button class="mbtn" data-go="M"><span>🃏</span>Pexeso</button>
     <button class="mbtn" id="puzzleBtn"><span>🧩</span>Skládej obrázky</button>
@@ -162,6 +163,20 @@
   <main>
     <div class="card"><div class="pic"></div></div>
     <div class="choices" id="sRow"></div>
+    <button class="nextbtn">➜</button>
+  </main>
+</section>
+
+<!-- Z: jak dela zviratko -->
+<section class="screen" id="gZ">
+  <header>
+    <button class="ib home" aria-label="Domů">🏠</button>
+    <div class="bar"><div class="barfill"></div></div><div class="count"></div>
+    <button class="ib mus" aria-label="Hudba">🎵</button>
+  </header>
+  <main>
+    <div class="card"><div class="pic">🔊</div></div>
+    <div class="choices"></div>
     <button class="nextbtn">➜</button>
   </main>
 </section>
@@ -500,7 +515,7 @@ document.getElementById("gS").querySelector(".nextbtn").onclick = function(){
 document.getElementById("gS").querySelector(".pic").onclick = function(){ var it = SB.items[SB.idx]; if(it) speak(it.word); };
 document.getElementById("gR").querySelector(".pic").onclick = function(){ var it = R.items[R.idx]; if(it) speak(it.word); };
 
-var STARTERS = {R:function(){startR();},S:function(){startS();},M:function(){startM();},A:function(){startA();},B:function(){startB("word");},E:function(){startB("listen");},F:function(){startB("first");},C:function(){startC();},D:function(){startD();},G:function(){startG();},H:function(){startB("who");}};
+var STARTERS = {Z:function(){startZ();},R:function(){startR();},S:function(){startS();},M:function(){startM();},A:function(){startA();},B:function(){startB("word");},E:function(){startB("listen");},F:function(){startB("first");},C:function(){startC();},D:function(){startD();},G:function(){startG();},H:function(){startB("who");}};
 var gos = document.querySelectorAll("[data-go]");
 for(var g=0; g<gos.length; g++) gos[g].onclick = function(){ startMusic(); var k = this.getAttribute("data-go"); STARTERS[k](); };
 
@@ -656,6 +671,43 @@ B.el.querySelector(".nextbtn").onclick = function(){
   B.idx++; loadB();
 };
 B.el.querySelector(".pic").onclick = function(){ if(bCur) speak(bCur.word); };
+
+// ===== Z: jak dela zviratko =====
+var ZV = [["PES","🐶","haf haf"],["KOČKA","🐱","mňau"],["KRÁVA","🐮","búúú"],["PRASE","🐷","kvík kvík"],["KACHNA","🦆","kvak kvak"],["KOHOUT","🐓","kykyryký"],["SLEPICE","🐔","kvokvok"],["OVCE","🐑","béé"],["KŮŇ","🐴","íhaha"],["ŽÁBA","🐸","kvak"],["MYŠ","🐭","pí pí"],["LEV","🦁","rrrr"],["VČELA","🐝","bzzz"],["HAD","🐍","sssss"],["SOVA","🦉","hú hú"],["PTÁK","🐦","čiv čiv"],["KOZA","🐐","mééé"],["SLON","🐘","tůůů"],["VLK","🐺","auuu"]];
+var Z = new Round("gZ"), zLock = false, zCur = null, zErr = 0;
+function startZ(){
+  Z.items = shuffle(ZV.slice()).slice(0,8); Z.idx = 0; show("gZ"); loadZ();
+}
+function zAsk(a){ speak("Kdo dělá " + a[2] + "?"); }
+function loadZ(){
+  zLock = false; zErr = 0; zCur = Z.items[Z.idx];
+  Z.progress(0); Z.el.querySelector(".nextbtn").classList.remove("show");
+  var me = zCur; setTimeout(function(){ if(cur === "gZ" && zCur === me) zAsk(me); }, 500);
+  var others = shuffle(ZV.filter(function(x){ return x[0] !== zCur[0]; })).slice(0,2);
+  var opts = shuffle([zCur].concat(others));
+  var box = Z.el.querySelector(".choices"); box.innerHTML = "";
+  opts.forEach(function(o){
+    var b = document.createElement("button"); b.className = "choice pc"; b.textContent = o[1]; b.dataset.key = o[0];
+    b.onclick = function(){
+      if(zLock) return;
+      if(o[0] === zCur[0]){
+        zLock = true; stat(zCur[0]).ok++; b.classList.add("ok"); jingle(); confetti();
+        setTimeout(function(){ speak(zCur[0] + ". " + zCur[2] + "!"); }, 350); Z.progress(1); finish();
+        setTimeout(function(){ if(cur === "gZ") Z.el.querySelector(".nextbtn").onclick(); }, 3000);
+      } else {
+        stat(zCur[0]).err++; save(); zErr++;
+        b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); speak(o[0]);
+        if(zErr >= 2){ [].forEach.call(box.children, function(x){ if(x.dataset.key === zCur[0]) x.classList.add("hint"); }); }
+      }
+    };
+    box.appendChild(b);
+  });
+}
+Z.el.querySelector(".nextbtn").onclick = function(){
+  if(Z.idx >= Z.items.length-1){ $("end").classList.add("show"); return; }
+  Z.idx++; loadZ();
+};
+Z.el.querySelector(".pic").onclick = function(){ if(zCur) zAsk(zCur); };
 
 // ===== C: Kolik? =====
 var C = new Round("gC"), cN = 0, cLock = false, cErr = 0;
