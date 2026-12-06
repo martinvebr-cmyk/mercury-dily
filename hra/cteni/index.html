@@ -109,6 +109,15 @@
   .mcard img{width:100%;height:100%;object-fit:cover}
   .mcard.up{background:#fff;box-shadow:0 6px 0 #ecd9a8;color:#000;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
   .mcard.ok{background:#e4f6e4;box-shadow:0 6px 0 #9fd49f;color:#000;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+  #gY main{flex:1;width:100%;max-width:900px;display:flex}
+  #bField{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:2vh 3vw;padding:2vh 0 4vh}
+  .bal{border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;animation:balfloat 3s ease-in-out infinite}
+  .bal i{display:block;width:min(24vw,26vh);height:min(30vw,32vh);border-radius:50% 50% 48% 48% / 58% 58% 42% 42%;box-shadow:inset -10px -12px 0 rgba(0,0,0,.12),inset 8px 8px 0 rgba(255,255,255,.28);position:relative}
+  .bal i:after{content:"";position:absolute;left:50%;bottom:-14px;width:4px;height:16px;background:#24324a;opacity:.5;transform:translateX(-50%)}
+  .bal:nth-child(2n){animation-delay:-1s}.bal:nth-child(3n){animation-delay:-2s}
+  .bal.pop{animation:balpop .35s ease-out forwards;pointer-events:none}
+  @keyframes balfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6vh)}}
+  @keyframes balpop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(0);opacity:0}}
 </style>
 </head>
 <body>
@@ -138,6 +147,7 @@
     <button class="mbtn" data-go="D"><span>📅</span>Co dnes budeme dělat</button>
     <button class="mbtn" data-go="H"><span>👨‍👩‍👦</span>Kdo je to?</button>
     <button class="mbtn" data-go="G"><span>⏳</span>Čekám</button>
+    <button class="mbtn" data-go="Y"><span>🎈</span>Balónky</button>
   </div>
 </section>
 
@@ -182,6 +192,18 @@
     <div class="card"><div class="pic">🔊</div></div>
     <div class="choices"></div>
     <button class="nextbtn">➜</button>
+  </main>
+</section>
+
+<!-- Y: balonky -->
+<section class="screen" id="gY">
+  <header>
+    <button class="ib home" aria-label="Domů">🏠</button>
+    <div style="flex:1"></div>
+    <button class="ib mus" aria-label="Hudba">🎵</button>
+  </header>
+  <main>
+    <div id="bField"></div>
   </main>
 </section>
 
@@ -519,7 +541,7 @@ document.getElementById("gS").querySelector(".nextbtn").onclick = function(){
 document.getElementById("gS").querySelector(".pic").onclick = function(){ var it = SB.items[SB.idx]; if(it) speak(it.word); };
 document.getElementById("gR").querySelector(".pic").onclick = function(){ var it = R.items[R.idx]; if(it) speak(it.word); };
 
-var STARTERS = {Z:function(){startZ();},R:function(){startR();},S:function(){startS();},M:function(){startM();},A:function(){startA();},B:function(){startB("word");},E:function(){startB("listen");},F:function(){startB("first");},C:function(){startC();},D:function(){startD();},G:function(){startG();},H:function(){startB("who");}};
+var STARTERS = {Y:function(){startY();},Z:function(){startZ();},R:function(){startR();},S:function(){startS();},M:function(){startM();},A:function(){startA();},B:function(){startB("word");},E:function(){startB("listen");},F:function(){startB("first");},C:function(){startC();},D:function(){startD();},G:function(){startG();},H:function(){startB("who");}};
 var gos = document.querySelectorAll("[data-go]");
 for(var g=0; g<gos.length; g++) gos[g].onclick = function(){ startMusic(); var k = this.getAttribute("data-go"); STARTERS[k](); };
 
@@ -712,6 +734,24 @@ Z.el.querySelector(".nextbtn").onclick = function(){
   Z.idx++; loadZ();
 };
 Z.el.querySelector(".pic").onclick = function(){ if(zCur) zAsk(zCur); };
+
+// ===== Y: balonky =====
+var BCOL = [["ČERVENÁ","#e8403a"],["MODRÁ","#3b82e0"],["ŽLUTÁ","#f5c518"],["ZELENÁ","#3fb950"],["ORANŽOVÁ","#ff8a1f"],["FIALOVÁ","#9b59d0"],["RŮŽOVÁ","#ff7eb6"]];
+var bLeft = 0;
+function startY(){ show("gY"); loadY(); }
+function loadY(){
+  var f = $("bField"); f.innerHTML = ""; var cols = shuffle(BCOL.slice()).slice(0,6); bLeft = cols.length;
+  cols.forEach(function(c){
+    var b = document.createElement("button"); b.className = "bal"; b.setAttribute("aria-label", c[0]);
+    var i = document.createElement("i"); i.style.background = c[1]; b.appendChild(i);
+    b.onclick = function(){
+      if(b.classList.contains("pop")) return;
+      b.classList.add("pop"); tone(300+Math.random()*500,0,.12); speak(c[0]); bLeft--;
+      if(bLeft === 0){ stat("BALÓNKY").ok++; finish(); setTimeout(function(){ jingle(); confetti(); }, 900); setTimeout(function(){ if(cur === "gY") loadY(); }, 3200); }
+    };
+    f.appendChild(b);
+  });
+}
 
 // ===== C: Kolik? =====
 var C = new Round("gC"), cN = 0, cLock = false, cErr = 0;
