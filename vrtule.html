@@ -1,0 +1,74 @@
+<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><title>Vrtule — Mercury Díly</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f4f6f9;color:#0a2540}
+header{background:#0a2540;color:#fff;padding:14px 16px}header a{color:#fff;text-decoration:none;font-size:20px;margin-right:8px}
+main{max-width:760px;margin:0 auto;padding:0 12px 40px}.box{background:#fff;border-radius:12px;padding:12px 14px;margin:10px 0;box-shadow:0 1px 3px rgba(10,37,64,.08);font-size:14px;line-height:1.5}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}label{font-size:12px;color:#67748a;display:block}
+input,select{width:100%;padding:10px;border:1px solid #d5dce6;border-radius:9px;font-size:16px;background:#fff;color:#0a2540}
+button{margin-top:10px;width:100%;padding:13px;border:0;border-radius:10px;background:#0a7d3c;color:#fff;font-weight:700;font-size:16px}
+.big{font-size:30px;font-weight:800;color:#1565c0}.warn{background:#fff6e5;border:1px solid #f0d79a}.p{border-top:1px solid #eef2f7;padding:7px 0;display:flex;justify-content:space-between;gap:8px}small{color:#67748a}h3{margin:4px 0 8px;font-size:15px}summary{font-weight:600;cursor:pointer}</style></head><body>
+<header><a href="index.html">←</a><b>⚙️ Konfigurátor vrtulí</b></header><main>
+<div class="box"><h3>1. Loď</h3><div class="g">
+<label>Typ lodi<select id="hull"><option value="180,10">Lehká sportovní</option><option value="160,12" selected>Běžný motorový člun</option><option value="150,12">Rybářský / nafukovací RIB</option><option value="140,16">Kajutový, těžší kluzák</option><option value="110,22">Ponton</option></select></label>
+<label>Celková váha s posádkou a palivem (kg)<input id="kg" type="number" inputmode="decimal"></label>
+<label>Hlavní využití<select id="use"><option value="0">Univerzální</option><option value="0.5">Nejvyšší rychlost</option><option value="-1">Plná loď, rozjezd</option><option value="-2">Vodní lyže, wakeboard</option></select></label></div></div>
+<div class="box"><h3>2. Motor</h3><div class="g">
+<label>Motor (předvyplní údaje)<select id="eng"></select></label>
+<label>Výkon (hp)<input id="hp" type="number" inputmode="decimal"></label>
+<label>Převod (ověř na motoru)<input id="gear" type="number" step="0.01" inputmode="decimal"></label>
+<label>Max. otáčky od<input id="lo" type="number" inputmode="numeric"></label>
+<label>Max. otáčky do<input id="hi" type="number" inputmode="numeric"></label>
+<label>Spodní díl<select id="case"><option value="s">Malý (do 20 hp)</option><option value="t">25–30 hp</option><option value="m">40–60 hp standard</option><option value="c">BigFoot / CT, 75–125 hp</option><option value="v">135 hp a víc</option></select></label></div></div>
+<div class="box"><h3>3. Zkušební jízda (přesnější výsledek)</h3><div class="g">
+<label>Stoupání současné vrtule (")<input id="pit" type="number" step="0.5" inputmode="decimal"></label>
+<label>Naměřené max. otáčky<input id="rpm" type="number" inputmode="numeric"></label>
+<label>Rychlost z GPS (km/h)<input id="spd" type="number" inputmode="decimal"></label></div>
+<button id="go">Spočítat vrtuli</button></div>
+<div id="out"></div>
+<details class="box"><summary>⛽ Dojezd a spotřeba</summary><div class="g"><label>Nádrž (l)<input id="tank" type="number"></label><label>Spotřeba (l/h)<input id="lph" type="number"></label><label>Rychlost (km/h)<input id="cru" type="number"></label></div><p id="range"></p><small>Počítá s rezervou třetiny nádrže.</small></details>
+<details class="box"><summary>🔁 Převod tlaku</summary><div class="g"><label>psi<input id="psi" type="number"></label><label>kPa<input id="kpa" type="number"></label><label>bar<input id="bar" type="number"></label></div></details>
+<div class="box"><small>Skluz se počítá stejným vzorcem jako v <a href="https://www.mercuryracing.com/propellers-overview/prop-slip-calculator.html" target="_blank" rel="noopener">kalkulačce Mercury Racing</a>. Odhad bez zkušební jízdy je orientační.</small></div>
+</main>
+<script>
+var $=function(i){return document.getElementById(i)},num=function(i){return parseFloat($(i).value)||0};
+var E=[["Vlastní hodnoty"],["40–60 hp FourStroke",60,1.83,5500,6000,"m"],["60 hp BigFoot / CT",60,2.33,5500,6000,"c"],["75/80 hp 2.1 l",80,2.07,4500,5500,"c"],["90 hp 2.1 l",90,2.07,5000,6000,"c"],["115 hp 2.1 l",115,2.07,5000,6000,"c"],["150 hp 3.0 l",150,1.92,5000,5800,"v"],["Verado 200–300 L6",250,1.85,5800,6400,"v"]];
+E.forEach(function(e,i){$("eng").add(new Option(e[0],i))});
+$("eng").onchange=function(){var e=E[this.value];if(!e[1])return;["hp","gear","lo","hi","case"].forEach(function(k,i){$(k).value=e[i+1]})};
+var DIA={s:[7,10.45],t:[9,11.2],m:[10,11.9],c:[12,14.1],v:[13,16.1]};
+var FAM={s:["BLKDIA","BLKMX","SPITFIRE"],t:["BLKDIA","BLKMX","SPITFIRE"],m:["BLKDIA","BLKMX","SPITFIRE"],c:["BLKDIA","BLKMX","SPITFIRE","NEMESIS","VENG"],v:["VENG","ENERT","REV4","MIRG","FURY","FURY4","HIFIV","TROPHY+","NEMESIS","Q3 PROP","Q4 PROP"]};
+var NAME={"BLKDIA":"Black Diamond (Quicksilver, hliník)","BLKMX":"Black Max (hliník)","SPITFIRE":"SpitFire (4 listy, hliník)","NEMESIS":"Nemesis (Quicksilver, hliník)","VENG":"Vengeance (nerez)","ENERT":"Enertia (nerez)","REV4":"Revolution 4 (nerez)","MIRG":"Mirage Plus (nerez)","FURY":"Fury (nerez)","FURY4":"Fury 4 (nerez)","HIFIV":"High Five (nerez)","TROPHY+":"Trophy Plus (nerez)","Q3 PROP":"Quicksilver Q3 (nerez)","Q4 PROP":"Quicksilver Q4 (nerez)"};
+var parts=null;
+function load(){return parts?Promise.resolve(parts):fetch("data.json?v=8").then(function(r){return r.json()}).then(function(d){parts=[];d.forEach(function(x){var m=/^(SPITFIRE|BLKMX|BLKDIA|NEMESIS|VENG|ENERT|REV4|MIRG|FURY4|FURY|HIFIV|TROPHY\+|Q3 PROP|Q4 PROP) +(\d+(?:\.\d+)?) ?X ?(\d+(?:\.5)?)/.exec(x.n||"");if(m&&!/\dX[\d.]+ ?LH|\d ?L\b| LH/.test(x.n))parts.push({f:m[1],d:+m[2],p:+m[3],c:x.c,n:x.n,price:x.p})});return parts})}
+function box(h,w){return '<div class="box'+(w?' warn':'')+'">'+h+'</div>'}
+$("go").onclick=function(){
+ var hp=num("hp"),gear=num("gear"),lo=num("lo"),hi=num("hi"),kg=num("kg"),pit=num("pit"),rpm=num("rpm"),kmh=num("spd"),h=$("hull").value.split(","),use=+$("use").value;
+ if(!gear||!lo||!hi||hi<lo){$("out").innerHTML=box("Vyplň převod a rozsah maximálních otáček.",1);return}
+ var target=hi-200,ideal,html="",warn=[];
+ if(pit&&rpm){
+  ideal=pit+(rpm-target)/175+use;
+  html+="<small>Podle zkušební jízdy (1\" stoupání = asi 175 ot./min)</small>";
+  if(rpm<lo)warn.push("Motor nedosahuje rozsahu otáček. Nejdřív vyluč závadu motoru, porostlé dno a přetížení.");
+  if(rpm>hi)warn.push("Motor se přetáčí, současnou vrtuli nejezdi na plný plyn.");
+  if(kmh){var slip=(1-(kmh/1.609)/(rpm/gear*pit/1056))*100;html+="<div>Skluz současné vrtule: <b>"+slip.toFixed(1)+" %</b></div>";
+   if(slip<0)warn.push("Záporný skluz: zkontroluj převod, otáčkoměr a rychlost.");else if(slip>20)warn.push("Skluz nad 20 %: prověř vrtuli, výšku motoru a náboj.")}
+ }else{
+  if(!hp||!kg){$("out").innerHTML=box("Bez zkušební jízdy vyplň výkon a celkovou váhu.",1);return}
+  var mph=(+h[0])/Math.sqrt(kg*2.2046/hp);
+  ideal=mph*1056*gear/(target*(1-h[1]/100))+use;
+  html+="<small>Odhad z váhy a výkonu</small><div>Očekávaná max. rychlost: <b>asi "+Math.round(mph*1.609)+" km/h</b> (skluz "+h[1]+" %)</div>";
+  if(mph<20)warn.push("Loď je na tento výkon těžká a nemusí se dostat do skluzu. Výpočet pak neplatí.");
+ }
+ var p=Math.round(ideal);
+ if(p<3||p>34){$("out").innerHTML=box("Vychází nereálné stoupání ("+p+"\"). Zkontroluj zadané údaje.",1);return}
+ html="<div class=big>Stoupání "+p+"\"</div>"+html+"<div>Cílové otáčky: "+target+" ot./min. Se 4listou vrtulí obvykle volíš asi o 1\" méně než s 3listou.</div>";
+ $("out").innerHTML=box(html)+(warn.length?box(warn.join("<br>"),1):"")+'<div class="box" id="list">Hledám vrtule v ceníku…</div>';
+ var k=$("case").value;
+ load().then(function(all){
+  var r=all.filter(function(x){return FAM[k].indexOf(x.f)>=0&&x.d>=DIA[k][0]&&x.d<=DIA[k][1]&&Math.abs(x.p-p)<=1}).sort(function(a,b){return Math.abs(a.p-p)-Math.abs(b.p-p)||a.price-b.price});
+  $("list").innerHTML="<h3>Vrtule z ceníku (pravotočivé, "+(p-1)+"–"+(p+1)+"\")</h3>"+(r.length?r.map(function(x){return '<div class=p><div><b>'+NAME[x.f]+'</b> '+x.d+' × '+x.p+'<br><small>kód '+x.c+'</small></div><div><b>'+(x.price?x.price.toLocaleString("cs-CZ")+" Kč":"na dotaz")+'</b></div></div>'}).join(""):"<div>V ceníku jsem pro tuto kombinaci nic nenašel.</div>")+"<p><small>Výběr je podle průměru a stoupání z názvu dílu. Před objednáním ověř, že vrtule a náboj (hub kit) patří k tvému spodnímu dílu.</small></p>";
+ }).catch(function(){$("list").textContent="Ceník se nepodařilo načíst."});
+};
+["tank","lph","cru"].forEach(function(i){$(i).oninput=function(){var t=num("tank"),l=num("lph"),c=num("cru");$("range").textContent=t&&l?"Doba jízdy "+(t*2/3/l).toFixed(1)+" h"+(c?", dojezd "+Math.round(t*2/3/l*c)+" km":""):""}});
+var U={psi:6.895,kpa:1,bar:100};
+Object.keys(U).forEach(function(a){$(a).oninput=function(){var v=parseFloat(this.value);Object.keys(U).forEach(function(b){if(a!=b)$(b).value=isNaN(v)?"":+(v*U[a]/U[b]).toFixed(2)})}});
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script></body></html>
