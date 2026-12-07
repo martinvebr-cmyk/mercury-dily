@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a2540">
+<link rel="manifest" href="manifest.json">
+<title>Diagnostika — Mercury Díly</title>
+<style>
+  :root{--navy:#0a2540;--blue:#1565c0;--bg:#f4f6f9;--card:#fff;--muted:#67748a}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--navy)}
+  header{position:sticky;top:0;background:var(--navy);color:#fff;padding:12px 16px;z-index:10;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+  .top{display:flex;align-items:center;gap:10px}
+  .top a{color:#fff;text-decoration:none;font-size:22px}
+  .brand{font-weight:700;font-size:17px}.brand small{font-weight:400;opacity:.7;font-size:12px;display:block}
+  input{width:100%;margin-top:10px;padding:12px 14px;border:0;border-radius:10px;font-size:16px;outline:none}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;background:#fff;border-bottom:1px solid #e3e8ef}
+  .chip{white-space:nowrap;padding:8px 13px;border-radius:20px;background:#eef2f7;color:var(--navy);font-size:13px;font-weight:600;border:0;cursor:pointer}
+  .chip.on{background:var(--blue);color:#fff}
+  main{max-width:760px;margin:0 auto;padding:0 12px 40px}
+  .meta{padding:8px 4px;color:var(--muted);font-size:13px}
+  .warn{background:#fff6e5;border:1px solid #f0d79a;border-radius:10px;padding:10px 12px;font-size:13px;margin-top:10px}
+  details{background:var(--card);border-radius:12px;margin:8px 0;box-shadow:0 1px 3px rgba(10,37,64,.07)}
+  summary{padding:13px 15px;cursor:pointer;font-weight:600;font-size:15px;line-height:1.35}
+  summary small{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-top:3px}
+  .body{padding:0 15px 12px;font-size:14px;line-height:1.5}
+  .body h4{margin:8px 0 2px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  .body ul,.body ol{margin:4px 0;padding-left:20px}
+  .add{font-size:10px;font-weight:700;border-radius:5px;padding:1px 6px;background:#fdeede;color:#b5651d;white-space:nowrap}
+  h3{margin:20px 4px 4px;font-size:15px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><a href="index.html" title="Zpět">←</a><div class="brand">🔧 Diagnostika<small>Mercury Díly · Vebr Marine</small></div></div>
+  <input id="q" type="search" autocomplete="off" placeholder="Hledej závadu (nestartuje, přehřívá, baterie…)">
+</header>
+<div class="chips" id="chips"></div>
+<main>
+  <div class="warn">Pracovní pomůcka z poznámek ze školení, ne servisní manuál. Hodnoty a postup vždy ověř v manuálu ke konkrétnímu sériovému číslu. Kroky označené <span class="add">doplněno</span> ve školení nezazněly, jsou z obecné praxe.</div>
+  <div class="meta" id="meta"></div>
+  <div id="list"></div>
+</main>
+<script>
+const CATS={start:"Postup",palivo:"Palivová soustava",elektro:"Elektrika a baterie",start2:"Startování",zapal:"Zapalování",nabij:"Nabíjení",chlazeni:"Chlazení",mech:"Mechanika a komprese",vrtule:"Vrtule a pohon"};
+// Text začínající "+" = doplněno mimo školení
+// P = problémy: [soustava, problém, projevy, [příčiny], [postup]]
+const P=[
+["start","Přijde zakázka se závadou – jak začít","Jakákoli porucha",[],["Zjisti sériové číslo motoru.","Nech si přesně popsat problém.","Připrav servisní manuál.","Projdi servisní bulletiny.","+Zkus závadu sám vyvolat, než začneš měnit díly."]],
+
+["palivo","Motor nemá výkon nebo vynechává – špatná kvalita paliva","Nepravidelný chod, špatný start, ztráta výkonu",["Palivo dlouho stálo v nádrži","Neschválená aditiva","Voda nebo vlhkost","Fázová separace u paliva s etanolem"],["Zeptej se zákazníka na stáří paliva a použitá aditiva.","Odeber vzorek shora i ze dna nádrže.","Proveď test na alkohol a separaci.","Separované palivo řádně zlikviduj.","+Vyměň palivový filtr, propláchni soustavu a natankuj čerstvé palivo."]],
+["palivo","Podezření na příliš mnoho etanolu","Koroze, nabobtnalé hadice a těsnění",["Palivo s více než 10 % etanolu (např. E15)"],["Do testeru dej vodu po rysku vody a benzin po rysku benzinu.","Zavři, protřepej a nech 10 minut svisle stát.","Odečti dělicí čáru: Mercury připouští nejvýš 10 % etanolu.","Zkontroluj kovové díly na korozi a pryž a plasty na poškození."]],
+["palivo","Palivo se k motoru nedostává v potřebném množství","Dusí se v zátěži, zhasíná, problém při plném plynu",["Omezený průtok v hadici nebo armatuře","Škrticí anti-siphon ventil","Špatný průměr hadice","+Ucpaný filtr nebo odvzdušnění nádrže"],["Změř tlak paliva.","Změř podtlak na sací straně.","Změř průtok.","Zkontroluj průměr a stav hadic a anti-siphon ventil.","Porovnej hodnoty s manuálem."]],
+["palivo","Parní zátka (vapor lock)","Motor zhasíná nebo nejde nastartovat za tepla",["Vysoká teplota","Špatný průměr palivové hadice","Škrticí anti-siphon ventil","Nevhodné palivo pro roční období (zimní má vyšší RVP)"],["Zjisti podmínky, za kterých se závada objevuje.","Změř podtlak na sání paliva.","Zkontroluj hadice a anti-siphon ventil.","Ověř stáří a typ paliva."]],
+["palivo","Přeplavený karburátor u tlakové přenosné nádrže","Palivo teče z karburátoru",["Tlakové palivo bez Fuel Demand Valve","+Netěsný jehlový ventil nebo špatný plovák"],["Zkontroluj, že je v tlakové soustavě Fuel Demand Valve a funguje.","+Zkontroluj plovák a jehlový ventil, které řídí hladinu v komoře."]],
+["palivo","Karburátor: špatný studený start","Studený motor nenaskočí",["Nefunkční sytič nebo obohacovací okruh"],["Zkontroluj sytič.","Zkontroluj obohacovací okruh.","+Ověř čerstvost paliva."]],
+["palivo","Karburátor: nestabilní volnoběh","Kolísá nebo zhasíná na volnoběh",["Špatně nastavený šroub volnoběžných otáček","+Ucpaný volnoběžný okruh"],["Na volnoběh je klapka téměř zavřená a vzduch řídí šroub volnoběžných otáček – zkontroluj nastavení.","+Vyčisti volnoběžný okruh karburátoru."]],
+["palivo","EFI: nesprávný tlak paliva","Špatný chod, nestartuje, ztráta výkonu",["Čerpadlo (zvedací nebo vysokotlaké)","Regulátor tlaku","Vstřikovače","+Čidla nebo řídicí jednotka"],["Změř tlak paliva a porovnej s manuálem.","Zkontroluj FSM modul (obě čerpadla a regulátor).","Regulátor drží tlak odpouštěním přebytku – ověř jeho funkci.","+Načti chybové kódy diagnostikou."]],
+["palivo","Detonace (klepání) nebo předzápal","Kovové klepání, přehřívání, poškození pístu",["Předzápal: směs se vznítí před jiskrou","Detonace: druhé ohnisko hoření po jiskře","Příliš vysoká komprese"],["Proveď kompresní test.","Ověř kvalitu paliva.","+Zkontroluj oktanové číslo, chlazení, svíčky a nastavení předstihu.","+Do odstranění příčiny motor nezatěžuj."]],
+
+["elektro","Pomalé protáčení motoru","Startér točí líně",["Nevhodná nebo slabá baterie","Malý průřez kabelů","+Zoxidované spoje"],["Porovnej parametry baterie s manuálem.","Nabij a otestuj baterii.","Při protáčení 15 s musí napětí zůstat alespoň 9,6 V.","Ověř průřez kabelů podle celkové délky.","+Vyčisti a dotáhni svorky a kostru."]],
+["elektro","Baterie se vybíjí při stání","Po odstavení je baterie prázdná",["Parazitní odběr","+Vadná nebo stará baterie"],["Zapoj multimetr do série v obvodu a změř odběr.","+Odpojuj postupně pojistky a najdi obvod s odběrem.","+Nabij a otestuj samotnou baterii."]],
+["elektro","Po přidání druhé baterie a přepínače je výkon startu slabý","Pomalý start po úpravě instalace",["Příliš tenké nebo dlouhé kabely","Jen jeden z kabelů zesílen"],["Sečti délku kladné i záporné větve a zaokrouhli nahoru.","Vyber průřez podle této délky; používej jen měď.","Záporný kabel vyměň za stejný průřez jako kladný.","AWG má větší průměr než SAE stejného čísla.","ABYC: baterie nad 800 CCA potřebuje odpojovač."]],
+["elektro","DTS nebo moderní motor má elektrické chyby","Náhodné chyby elektroniky",["Nevhodný typ baterie","Špatně zapojené čisté napájení (clean power)"],["U DTS použij AGM baterii.","Gelové baterie Mercury nedoporučuje.","Clean power zapoj přímo na póly startovací baterie daného motoru.","+Načti chybové kódy."]],
+["elektro","Relé cvaká, ale spotřebič nefunguje","Je slyšet sepnutí, nic neběží",["Vadná silová strana relé","+Napájení, pojistka, vodič ke spotřebiči"],["Cvaknutí dokazuje jen funkční ovládací stranu.","Otestuj silové kontakty multimetrem nebo zkoušečkou.","+Zkontroluj napětí před a za relé."]],
+["elektro","Přerušený obvod nebo špatný kontakt","Zařízení funguje občas nebo vůbec",["Poškozený vodič nebo konektor"],["Změř kontinuitu (téměř nulový odpor = obvod spojený).","V konektorech používej jehlové sondy, běžné hroty je poškodí.","Vodič nepropichuj.","Proud měř klešťovým ampérmetrem bez rozpojení obvodu."]],
+
+["start2","Startér netočí vůbec","Po otočení klíče nic",["Vybitá baterie","Solenoid, který spíná silový proud","Startér","+Pojistka, pojistný spínač neutrálu, kabeláž"],["Zkontroluj baterii a svorky.","+Ověř neutrál a pojistky.","Ověř, že solenoid dostane signál a sepne.","Zkontroluj silové vodiče ke startéru.","Na startér s permanentními magnety neklepej – magnety jsou křehké."]],
+
+["zapal","Vynechává jeden válec","Nepravidelný chod, vibrace",["Svíčka","Cívka nebo kabel","+Vstřikovač nebo komprese"],["Změř kV na všech válcích.","Porovnávej válce mezi sebou, ne s hodnotou v manuálu.","U wasted-spark pálí jedna cívka dvě svíčky – zkontroluj dvojici.","+Prohlédni svíčku a proveď kompresní test."]],
+["zapal","Slabá nebo žádná jiskra, zvlášť za studena","Špatný start studeného motoru",["Primární nebo sekundární vinutí cívky","Mechanický přerušovač (u starších motorů)"],["Studený motor se zapaluje hůř; jiskra potřebuje tisíce voltů.","Změř jiskru zkoušečkou / kV metrem.","Zkontroluj cívku a u starších motorů kontakty přerušovače.","+Netestuj jiskru v prostoru s výpary paliva."]],
+["zapal","Ověření předstihu","Špatný výkon, klepání",["Nesprávné časování zapalování"],["Použij stroboskopickou lampu.","Dřívější jiskra = zvětšení předstihu.","Porovnej s hodnotami v manuálu."]],
+
+["nabij","Baterie se za chodu nenabíjí","Napětí za chodu neroste",["Usměrňovač","Regulátor","Alternátor / nabíjecí cívky","+Pojistka nebo spoje"],["+Změř napětí na baterii v klidu a za chodu.","Usměrňovač mění střídavý proud na stejnosměrný – zkontroluj ho.","Regulátor spíná okruh podle potřeby baterie.","U alternátoru platí: vyšší proud rotorem = vyšší výkon.","+Porovnej výstup s manuálem."]],
+
+["chlazeni","Motor se přehřívá","Alarm teploty, slabý nebo žádný kontrolní proud",["Zavřený zaseknutý termostat","Vadný impeller","Ucpané sací otvory ve spodní části","+Ucpané kanály"],["Zkontroluj kontrolní proud (tell-tale).","Zkontroluj sací otvory.","Zkontroluj impeller – u přívěsného motoru je to jediné čerpadlo surové vody.","Otestuj termostat.","+Při alarmu motor hned zastav, nenech ho běžet nasucho."]],
+["chlazeni","Motor běží studený","Nedosáhne provozní teploty",["Otevřený zaseknutý termostat","Poppet ventil (otevírá se tlakem vody)"],["Zkontroluj termostat.","Zkontroluj poppet ventil.","U MerCruiser ověř, zda má uzavřený okruh, nebo chlazení surovou vodou."]],
+
+["mech","Ztráta výkonu a nepravidelný chod – kompresní test","Motor nemá sílu",["Opotřebené pístní kroužky","Špatně dosedající ventily","+Těsnění hlavy"],["Motor zahřej.","Vypni přívod paliva a zapalování.","Vyšroubuj všechny svíčky.","Plyn dej naplno.","Měř všechny válce (tlak vzniká u horní úvratě) a porovnej mezi sebou i s manuálem."]],
+["mech","Vysoká komprese","Detonace, předzápal",["+Karbonové usazeniny"],["Ověř měření.","Počítej s rizikem detonace a předzápalu.","+Prohlédni spalovací prostor boroskopem."]],
+["mech","Přehřáté nebo spálené výfukové ventily","Nízká komprese jednoho válce",["Ventil špatně dosedá a nepředá teplo do sedla"],["Proveď kompresní test.","Zkontroluj dosednutí ventilu a sedlo (širší sedlo odvádí teplo lépe)."]],
+["mech","Uvolněný nebo přetržený šroub po opravě","Netěsnost, praskliny",["Špatný moment nebo pořadí utahování","Přetažení (ztráta svěrné síly)"],["Použij momentový klíč a hodnoty z manuálu.","Dodrž pořadí utahování.","Kde je předepsáno, utahuj momentem a potom úhlem."]],
+
+["vrtule","Otáčky při plném plynu jsou příliš nízké","Plné zatížení (příklad ze školení: 4215 ot., 100 %)",["Příliš velké stoupání vrtule","+Přetížená loď, porostlé dno, závada motoru"],["Změř otáčky a zatížení při plném plynu.","Porovnej s rozsahem otáček pro daný motor.","Při příliš velkém stoupání zvol vrtuli s menším.","+Nejdřív vyluč závadu motoru."]],
+["vrtule","Otáčky při plném plynu jsou příliš vysoké","Nízké zatížení (příklad: 5188 ot., 80 %)",["Příliš malé stoupání vrtule"],["Změř otáčky a zatížení.","Porovnej s rozsahem v manuálu.","Zvol vrtuli s větším stoupáním.","U Adaptive Speed Control sleduj i Demand: u malého stoupání nedosáhne 100 %."]],
+["vrtule","Podezření na velký skluz vrtule","Vysoké otáčky, nízká rychlost",["Nevhodná nebo poškozená vrtule","+Příliš vysoko posazený motor"],["Teoretická rychlost (mph) = otáčky ÷ převod × stoupání ÷ 1056.","Skluz = 1 − skutečná rychlost ÷ teoretická.","Příklad: 25\", převod 1,5, 5800 ot., 81 mph = 12 % skluz.","+Prohlédni vrtuli a výšku motoru."]]
+];
+// Z = tahák hodnot a pojmů ze školení: soustava -> body
+const Z={
+start:["Serial 1B: přívěsný motor 75 hp a výš z Fond du Lac.","Termíny obnovy certifikace jsou v MyLearning Assignments.","MercNET: News, NLA Parts, Handy Tools, Service Inquiry.","MPP Platinum zahrnuje i Hoist/Haul-Out, Gold ne."],
+palivo:["Max. 10 % etanolu.","Stechiometrická směs dává nejúplnější spalování; bohatá = moc paliva, chudá = málo.","Zimní benzin má vyšší RVP, letní nižší.","Venturi zvyšuje rychlost vzduchu a snižuje tlak.","Čtyřkomorový karburátor otevírá druhé komory až při potřebě výkonu.","EFI: ECM řídí podle čidel; FSM = zvedací a vysokotlaké čerpadlo + regulátor.","Nízkopropustná hadice: USCG B1-15 nebo A1-15."],
+elektro:["Cranking test baterie (rating): 30 s bez poklesu pod 7,2 V.","CCA se měří při −18 °C (0 °F), MCA při 0 °C (32 °F).","AGM je uzavřená, bezúdržbová, odolná vibracím.","Zdířky DMT 2004 zleva: A, mA, COM, VΩHz.","Termistor mění odpor s teplotou; potenciometr je proměnný odpor; kondenzátor dočasně drží energii.","Lanko snese ohýbání lépe než plný drát."],
+start2:["Usměrňovač do startovací soustavy nepatří.","Startéry: s budicím vinutím nebo s permanentními magnety."],
+zapal:["Primární vinutí: stovky závitů silného drátu; sekundární: tisíce závitů tenkého."],
+nabij:["Střídavý proud se musí před baterií usměrnit.","Alternátor vyrábí proud pohybem vodiče vůči magnetickému poli."],
+chlazeni:["Kontrolní proud (tell-tale) ukazuje, že voda protéká."],
+mech:["Pořadí dějů: sání, komprese, hoření, expanze, výfuk.","Moment = síla × vzdálenost.","Momentové klíče: beam, click, dial, digital.","Pístní čep spojuje píst s ojnicí; stírací kroužek stírá olej, kompresní těsní a odvádí teplo.","250 hp FourStroke: olej FC-W SAE 10W-30; Pro XS: 10W-30 synthetic blend."],
+vrtule:["Přívěsný motor: powerhead → hnací hřídel → převody → vrtule.","Port = levobok, starboard = pravobok, bow = příď, stern = záď."]
+};
+// T = technické měření podle názvu závady; "+" = doplněno mimo školení
+const T={
+"Přijde zakázka se závadou – jak začít":["+Zapiš motohodiny, otáčky a podmínky, kdy se závada objevuje.","+Připoj diagnostiku CDS G3: nejdřív ulož aktivní a historické kódy a freeze frame, teprve pak mazej."],
+"Motor nemá výkon nebo vynechává – špatná kvalita paliva":["Tester alkoholu: voda po rysku, benzin po rysku, 10 minut stát.","+Vzorek nalij do průhledné nádoby: spodní oddělená vrstva = voda s etanolem.","+Prohlédni vložku a misku separátoru vody."],
+"Podezření na příliš mnoho etanolu":["Nárůst spodní vrstvy v testeru odpovídá obsahu alkoholu, limit je 10 %.","+Po testu vzorek nevracej do nádrže."],
+"Palivo se k motoru nedostává v potřebném množství":["+Vakuometr s T-kusem před zvedacím čerpadlem, měř v zátěži; vysoký podtlak = odpor v sání.","+Průhledná hadička v sání: bubliny = přisávání vzduchu.","+Zkus napájení z pomocné nádrže: závada zmizí = chyba je v palivové instalaci lodi.","+Limit podtlaku, tlaku a průtoku vezmi z manuálu."],
+"Parní zátka (vapor lock)":["+Měř podtlak na sání a teplotu v motorovém prostoru v okamžiku závady.","+Ověř, že palivové vedení nevede kolem horkých dílů."],
+"Přeplavený karburátor u tlakové přenosné nádrže":["+Při vypnutém motoru napumpuj balónek a sleduj přepad karburátoru.","+Zkontroluj opotřebení hrotu jehly a nasáklý plovák."],
+"Karburátor: špatný studený start":["+Ověř, že se klapka sytiče úplně zavírá, nebo že obohacovač dostává napětí."],
+"Karburátor: nestabilní volnoběh":["+Zkontroluj přisávání falešného vzduchu pod karburátorem a synchronizaci táhel.","+Volnoběžné otáčky nastav na zahřátém motoru se zařazeným převodem podle manuálu."],
+"EFI: nesprávný tlak paliva":["+Manometr na zkušební ventil palivové lišty; před rozpojením vypusť tlak.","+Sleduj tlak: klíč zapnutý, volnoběh, plná zátěž a pokles po vypnutí.","+Pokles po vypnutí: netěsný vstřikovač, regulátor nebo zpětný ventil.","+V CDS G3 zkontroluj hodnoty čidel (TPS, MAP, teploty) na věrohodnost."],
+"Detonace (klepání) nebo předzápal":["+Prohlédni svíčky: natavená elektroda nebo hliníkové tečky na izolátoru.","+Zkontroluj tepelnou hodnotu svíček a teplotu motoru v zátěži."],
+"Pomalé protáčení motoru":["Voltmetr na pólech baterie: při 15 s protáčení min. 9,6 V.","+Úbytek napětí: sondy mezi + pólem baterie a svorkou startéru, pak mezi − pólem a blokem motoru, vždy během protáčení.","+Orientačně víc než asi 0,5 V na jedné větvi = vadný spoj nebo kabel.","+Klidové napětí nabité 12V baterie je zhruba 12,6–12,8 V."],
+"Baterie se vybíjí při stání":["Multimetr v sérii mezi pólem baterie a odpojeným kabelem.","+Začni na rozsahu 10 A (zdířka A), na mA přepni až po ověření malého proudu.","+Během měření nestartuj ani nezapínej spotřebiče, spálil bys pojistku přístroje."],
+"Po přidání druhé baterie a přepínače je výkon startu slabý":["+Po úpravě změř úbytek napětí na obou větvích při protáčení."],
+"DTS nebo moderní motor má elektrické chyby":["+Měř napětí na clean power při protáčení a za chodu.","+U sítě CAN změř při vypnutém napájení odpor mezi datovými vodiči: zdravá sběrnice se dvěma zakončovacími odpory má asi 60 Ω."],
+"Relé cvaká, ale spotřebič nefunguje":["+Standardní piny: 85 a 86 cívka, 30 vstup, 87 spínací, 87a rozpínací kontakt.","+Bez napájení cívky: 30–87a spojeno, 30–87 přerušeno. S napájenou cívkou naopak.","+Pod zátěží změř úbytek napětí mezi 30 a 87; má být téměř nulový."],
+"Přerušený obvod nebo špatný kontakt":["+Odpor a kontinuitu měř jen na obvodu bez napětí.","+Špatný kontakt hledej úbytkem napětí pod zátěží, ohmmetr ho nemusí ukázat."],
+"Startér netočí vůbec":["+Změř napětí na ovládací svorce solenoidu při poloze START.","+Signál je a solenoid nesepne: solenoid nebo jeho kostra.","+Sepne a na výstupu není napětí: spálené kontakty solenoidu.","+Na startéru je plné napětí a netočí: startér nebo zadřený motor (zkus protočit ručně)."],
+"Vynechává jeden válec":["kV metr: porovnej všechny válce za stejných podmínek.","+Výrazně vyšší kV = velký odpor v sekundáru nebo velká mezera svíčky.","+Výrazně nižší kV = zanesená svíčka, probíjení nebo nízká komprese.","+Prohoď cívku nebo svíčku mezi válci a sleduj, zda se závada přesune."],
+"Slabá nebo žádná jiskra, zvlášť za studena":["+Použij zkušební jiskřiště s nastavenou mezerou, ne svíčku volně na bloku.","+Odpor primárního a sekundárního vinutí porovnej s manuálem.","+Ověř napájení cívky a signál snímače polohy kliky."],
+"Ověření předstihu":["Indukční snímač lampy nasaď na kabel prvního válce.","+U motorů s elektronickým řízením sleduj předstih i v diagnostice."],
+"Baterie se za chodu nenabíjí":["+Za chodu mívá 12V soustava na baterii zhruba 13,5–14,7 V; přesnou hodnotu vezmi z manuálu.","+Střídavé napětí na baterii nad asi 0,5 V AC ukazuje na vadné diody usměrňovače.","+Proud do baterie měř DC kleštěmi.","+Vinutí statoru: odpor mezi fázemi shodný, proti kostře přerušeno."],
+"Motor se přehřívá":["+Tlak chladicí vody změř manometrem nebo v CDS G3 a porovnej s manuálem při volnoběhu i v zátěži.","+Teplotu hlav porovnej bezdotykovým teploměrem.","+Termostat ohřívej ve vodě s teploměrem a sleduj teplotu otevření.","+Při výměně impelleru zkontroluj i vložku, desku a drážkové pero."],
+"Motor běží studený":["+V diagnostice porovnej údaj čidla teploty s měřením teploměrem."],
+"Ztráta výkonu a nepravidelný chod – kompresní test":["+Každý válec protáčej stejným počtem zdvihů, s nabitou baterií.","+Orientačně rozdíl nad 10–15 % mezi válci znamená závadu; limit ověř v manuálu.","+Leak-down test: únik slyšet v sání = sací ventil, ve výfuku = výfukový, v klikové skříni = kroužky, bubliny v chlazení = těsnění hlavy."],
+"Vysoká komprese":["+Porovnej s ostatními válci a ověř, že měřidlo ukazuje správně."],
+"Přehřáté nebo spálené výfukové ventily":["+Potvrď leak-down testem a zkontroluj ventilovou vůli, pokud ji motor má seřiditelnou."],
+"Uvolněný nebo přetržený šroub po opravě":["+Zkontroluj, zda manuál nepředepisuje nový šroub, mazání závitu nebo zajišťovací lepidlo.","+Momentový klíč po práci uvolni na nejnižší hodnotu (u cvakacích) a nech kalibrovat."],
+"Otáčky při plném plynu jsou příliš nízké":["V diagnostice sleduj RPM, DemandLinear a LoadPercent při plném plynu.","+Měř s obvyklým zatížením lodi a správným trimem.","+Orientačně 1\" stoupání změní otáčky asi o 150–200 ot./min."],
+"Otáčky při plném plynu jsou příliš vysoké":["V diagnostice sleduj RPM, Demand a LoadPercent.","+Orientačně 1\" stoupání navíc sníží otáčky asi o 150–200 ot./min."],
+"Podezření na velký skluz vrtule":["+Rychlost měř GPS, v obou směrech a zprůměruj.","+km/h převeď na mph dělením 1,609."]
+};
+const norm=s=>(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const li=s=>s[0]=="+"?`<li>${esc(s.slice(1))} <span class="add">doplněno</span></li>`:`<li>${esc(s)}</li>`;
+let cat="";
+const q=document.getElementById("q");
+function render(){
+  const toks=norm(q.value.trim()).split(/\s+/).filter(Boolean);
+  const hit=t=>toks.every(x=>norm(t).includes(x));
+  const res=P.filter(p=>(!cat||p[0]==cat)&&hit([CATS[p[0]],p[1],p[2],...p[3],...p[4],...(T[p[1]]||[])].join(" ")));
+  let html=res.map(p=>`<details${res.length==1?" open":""}><summary>${esc(p[1])}<small>${CATS[p[0]]} · ${esc(p[2])}</small></summary><div class="body">`+
+    (p[3].length?`<h4>Možné příčiny</h4><ul>${p[3].map(li).join("")}</ul>`:"")+
+    `<h4>Jak to vyřešit</h4><ol>${p[4].map(li).join("")}</ol>`+
+    (T[p[1]]?`<h4>Technické měření a vyhodnocení</h4><ul>${T[p[1]].map(li).join("")}</ul>`:"")+`</div></details>`).join("");
+  let n=0;
+  for(const k in Z){
+    if(cat&&k!=cat) continue;
+    const items=Z[k].filter(t=>hit(CATS[k]+" "+t));
+    if(!items.length) continue;
+    n+=items.length;
+    html+=`<h3>Tahák: ${CATS[k]}</h3><details${toks.length||cat?" open":""}><summary>Hodnoty a pojmy (${items.length})</summary><div class="body"><ul>${items.map(li).join("")}</ul></div></details>`;
+  }
+  document.getElementById("meta").textContent=`Závady: ${res.length} · body v taháku: ${n}`;
+  document.getElementById("list").innerHTML=html||'<div class="meta">Nic nenalezeno. Zkus jiné slovo.</div>';
+}
+document.getElementById("chips").innerHTML=[["","Vše"],...Object.entries(CATS)].map(([k,v])=>`<button class="chip${k==""?" on":""}" data-k="${k}">${v}</button>`).join("");
+document.getElementById("chips").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;cat=b.dataset.k;document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c==b));render();};
+q.addEventListener("input",render);
+render();
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
