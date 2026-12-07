@@ -20,6 +20,17 @@ button:active{transform:scale(.98)}
 .vm-index header a[href="diagnostika.html"],.vm-index header a[href="motory.html"],.vm-index header a[href="vrtule.html"]{display:none!important}
 .vm-hero{display:block;width:100%;max-height:260px;object-fit:cover}
 .toast{bottom:90px!important}
+.vm-nav button{width:auto;margin:0;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;border-radius:0;background:none;color:#c2571b;font-weight:700;font-size:11px;font-family:inherit;padding:0;cursor:pointer}
+.vm-back{position:fixed;inset:0;z-index:60;background:rgba(5,13,23,.55);display:flex;align-items:flex-end;justify-content:center}
+.vm-back[hidden]{display:none}
+.vm-sheet{background:#fff;color:var(--navy);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+.vm-sheet h3{margin:0;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+.vm-sheet textarea{width:100%;box-sizing:border-box;margin:10px 0 0;padding:12px;border:1px solid #d5dce6;border-radius:12px;font-size:16px;background:#fff;color:var(--navy)}
+.vm-sheet button{width:auto;border:1px solid #d5dce6;background:#f4f6f9;color:var(--navy);border-radius:20px;padding:8px 12px;font-size:13px;font-weight:600;cursor:pointer;margin:8px 6px 0 0}
+.vm-sheet button.vm-go{display:block;width:100%!important;background:#c2571b;border:0;color:#fff;border-radius:12px;padding:13px;font-size:15px;margin:12px 0 0}
+.vm-sheet button.vm-x{margin:0;border:0;font-size:16px}
+.vm-sheet p{font-size:12px;color:var(--muted);margin:8px 0 0;white-space:pre-line}
+@media(max-width:420px){.vm-nav a,.vm-nav button{font-size:10px}}
 @media(max-width:600px){
  .vm-engine table,.vm-engine tbody{display:block}
  .vm-engine thead{display:none}
@@ -42,6 +53,9 @@ button:active{transform:scale(.98)}
  .vm-nav svg{width:18px;height:18px}
  .vm-nav a:hover{background:rgba(255,255,255,.08);color:#fff}
  .vm-nav a.on{background:var(--blue);color:#fff}
+ .vm-nav button{flex:0 0 auto;flex-direction:row;gap:7px;font-size:14px;color:#fff;background:#c2571b;padding:9px 14px;border-radius:9px}
+ .vm-back{align-items:center}
+ .vm-sheet{border-radius:18px}
  header{position:relative!important;top:0!important;padding-left:max(16px,calc((100% - 1100px)/2))!important;padding-right:max(16px,calc((100% - 1100px)/2))!important}
  body>.searchwrap,.sheets{top:58px!important}
  body>.searchwrap{padding-left:max(12px,calc((100% - 1100px)/2));padding-right:max(12px,calc((100% - 1100px)/2))}
@@ -65,11 +79,37 @@ var I={
  enc:'<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14"/>',
  vrt:'<circle cx="12" cy="12" r="2"/><path d="M12 10C9 6 10 3 13 3s3 4-1 7M14 13c5-1 7 1 6 4s-5 1-6-4M10 13c-2 5-5 6-6 3s2-5 6-3"/>'};
 var L=[["index.html","Díly","dily",["index.html"]],["motory.html","Motory","motory",["motory.html","engine.html"]],["diagnostika.html","Diagnostika","diag",["diagnostika.html"]],["encyklopedie.html","Encyklopedie","enc",["encyklopedie.html"]],["vrtule.html","Vrtule","vrt",["vrtule.html"]]];
+function context(){
+ var v=function(i){var e=document.getElementById(i);return e?(e.value||"").trim():""},c=[];
+ var names={index:"vyhledávání dílů",motory:"seznam motorů",engine:"výkresy a díly motoru",diagnostika:"diagnostika",encyklopedie:"encyklopedie hodnot",vrtule:"konfigurátor vrtulí"};
+ c.push("Stránka aplikace: "+(names[page.replace(".html","")]||page));
+ var m=new URLSearchParams(location.search).get("model");if(m)c.push("Model motoru: "+m);
+ if(v("q"))c.push("Hledaný výraz: "+v("q"));
+ var o=document.getElementById("out");if(o&&o.innerText.trim())c.push("Výsledek konfigurátoru:\n"+o.innerText.trim().slice(0,900));
+ return c.join("\n");
+}
+function helper(){
+ var d=document.createElement("div");d.className="vm-back";d.hidden=true;
+ d.innerHTML='<div class="vm-sheet" role="dialog" aria-label="Pomocník Claude"><h3>Pomocník Claude<button type="button" class="vm-x" aria-label="Zavřít">✕</button></h3><textarea rows="4" placeholder="Popiš motor, sériové číslo, závadu a co jsi naměřil…"></textarea><div><button type="button" data-t="Motor nestartuje. ">Nestartuje</button><button type="button" data-t="Motor se přehřívá. ">Přehřívá se</button><button type="button" data-t="Motor nemá výkon a nedosahuje otáček. ">Nemá výkon</button><button type="button" data-t="Pomoz mi najít správný díl: ">Hledám díl</button></div><button type="button" class="vm-go">Zeptat se Claude ▸</button><p></p></div>';
+ document.body.appendChild(d);
+ var t=d.querySelector("textarea"),p=d.querySelector("p");
+ d.addEventListener("click",function(e){
+  var b=e.target.closest("button");
+  if(e.target===d||(b&&b.className=="vm-x")){d.hidden=true;return}
+  if(!b)return;
+  if(b.dataset.t){t.value=b.dataset.t+t.value;t.focus();return}
+  if(!t.value.trim()){t.focus();return}
+  var q="Jsi pomocník v servisu lodních motorů Mercury (VebrMarine). Odpovídej česky, navrhni postup krok za krokem. Nevymýšlej hodnoty; když si nejsi jistý, napiš to.\n\nDotaz: "+t.value.trim()+"\n\n"+context();
+  window.open("https://claude.ai/new?q="+encodeURIComponent(q.slice(0,4000)),"_blank");
+ });
+ return function(){p.textContent="Otevře se Claude s tvým dotazem, tam ho jen odešleš. Přiloží se:\n"+context();d.hidden=false;t.focus()};
+}
 function init(){
  document.body.classList.add("vm-"+page.replace(".html",""));
  var n=document.createElement("nav");n.className="vm-nav";
- n.innerHTML='<span class="vm-brand">VebrMarine</span>'+L.map(function(l){return '<a href="'+l[0]+'"'+(l[3].indexOf(page)>=0?' class="on"':'')+'><svg viewBox="0 0 24 24">'+I[l[2]]+'</svg>'+l[1]+'</a>'}).join("");
+ n.innerHTML='<span class="vm-brand">VebrMarine</span>'+L.map(function(l){return '<a href="'+l[0]+'"'+(l[3].indexOf(page)>=0?' class="on"':'')+'><svg viewBox="0 0 24 24">'+I[l[2]]+'</svg>'+l[1]+'</a>'}).join("")+'<button type="button" class="vm-ask"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Claude</button>';
  document.body.insertBefore(n,document.body.firstChild);
+ n.querySelector(".vm-ask").onclick=helper();
  var logo=new Image();logo.alt="logo";logo.onload=function(){n.querySelector(".vm-brand").prepend(logo)};logo.src="logo.png";
  if(page=="index.html"){var h=new Image();h.className="vm-hero";h.alt="";h.onload=function(){var hd=document.querySelector("header");hd.parentNode.insertBefore(h,hd.nextSibling)};h.src="hero.jpg"}
 }
