@@ -20,6 +20,19 @@ button:active{transform:scale(.98)}
 .vm-index header a[href="diagnostika.html"],.vm-index header a[href="motory.html"],.vm-index header a[href="vrtule.html"]{display:none!important}
 .vm-hero{display:block;width:100%;max-height:260px;object-fit:cover}
 .toast{bottom:90px!important}
+@media(max-width:600px){
+ .vm-engine table,.vm-engine tbody{display:block}
+ .vm-engine thead{display:none}
+ .vm-engine tbody tr{display:grid;grid-template-columns:28px 1fr auto;gap:4px 8px;padding:10px;border-top:1px solid #e8ecf2;align-items:center}
+ .vm-engine tbody td{padding:0;border:0}
+ .vm-engine td:nth-child(1){grid-column:1;grid-row:1/span 3;align-self:start}
+ .vm-engine td:nth-child(2){grid-column:2;grid-row:1}
+ .vm-engine td:nth-child(3){grid-column:2/4;grid-row:2}
+ .vm-engine td:nth-child(4){grid-column:2;grid-row:3;font-size:12px;color:var(--muted)}
+ .vm-engine td:nth-child(4):not(:empty)::before{content:"Ks: "}
+ .vm-engine td:nth-child(5){grid-column:3;grid-row:1}
+ .vm-engine td:nth-child(6){grid-column:3;grid-row:3;text-align:right}
+}
 @media(min-width:820px){
  body{padding-bottom:30px}
  .vm-nav{position:sticky;top:0;bottom:auto;height:58px;align-items:center;gap:4px;border:0;background:#050d17;padding:0 max(16px,calc((100% - 1100px)/2))}
