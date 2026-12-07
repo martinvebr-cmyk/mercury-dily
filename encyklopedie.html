@@ -13,8 +13,33 @@ textarea{border:1px solid #d5dce6}button{margin-top:8px;width:100%;padding:12px;
 const S={palivo:"Palivo",zapal:"Zapalování",elektro:"Elektrika",nabij:"Nabíjení",start2:"Startování",mech:"Mechanika"};
 const $=i=>document.getElementById(i),norm=s=>s.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"");
 const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
-const D={modely:{"f15":["15 EFI FourStroke","servisní manuál 15 EFI FourStroke"],"f25":["25/30 EFI FourStroke","servisní manuál 25/30 EFI (2016)"],"f40":["40/50/60 EFI FourStroke","manuál 90-899975 (2008); tlak lišty: bulletin 2003-11 (od s.č. 0T409000)"],"f115y":["115 EFI FourStroke (starší, od 2001)","manuál 90-881980R1; bulletin 2003-11 (od s.č. 0T178500)"],"f75":["75/90/115 FourStroke EFI (od s.č. 1B366823)","manuál 90-899185; bulletin 2009-09"],"f21":["75–115 FourStroke 2.1 l","manuál 90-8M0082471 (2014)"],"f150":["150 FourStroke 3.0 l","manuál 90-8M0168224 (2020) a specifikace 150 FourStroke"],"ver":["Verado","bulletin 2009-09; manuál 90-896580 (2004); návod 8M0125708"],"opt90":["OptiMax 2.5 l 115–175 (systém 90 psi)","manuál 90-855347 (cca 1998–2007)"],"opt108":["OptiMax systém 108–109 psi","manuál 200 OptiMax Jet Drive; bulletin 2003-11"],"old":["Starší dvoutakty (CDI/CDM)","manuály 70–115 (1987–1993) a 75–125 (od 1997)"]},
-hodnoty:`f40|palivo|Mechanické zvedací čerpadlo – tlak|20–41 kPa (3–6 psi)
+const D={modely:{"f35":["2,5/3,5 FourStroke (od s.č. 0R448033)","manuál 90-8M0065421"],"t15":["6/8/9,9/10/15 dvoutakt","manuál 90-827242R02"],"f15":["15 EFI FourStroke","servisní manuál 15 EFI FourStroke"],"f25":["25/30 EFI FourStroke","servisní manuál 25/30 EFI (2016)"],"f40":["40/50/60 EFI FourStroke","manuál 90-899975 (2008); tlak lišty: bulletin 2003-11 (od s.č. 0T409000)"],"f115y":["115 EFI FourStroke (starší, od 2001)","manuál 90-881980R1; bulletin 2003-11 (od s.č. 0T178500)"],"f75":["75/90/115 FourStroke EFI (od s.č. 1B366823)","manuál 90-899185; bulletin 2009-09"],"f21":["75–115 FourStroke 2.1 l","manuál 90-8M0082471 (2014)"],"f150":["150 FourStroke 3.0 l","manuál 90-8M0168224 (2020) a specifikace 150 FourStroke"],"ver":["Verado","bulletin 2009-09; manuál 90-896580 (2004); návod 8M0125708"],"opt90":["OptiMax 2.5 l 115–175 (systém 90 psi)","manuál 90-855347 (cca 1998–2007)"],"opt108":["OptiMax systém 108–109 psi","manuál 200 OptiMax Jet Drive; bulletin 2003-11"],"old":["Starší dvoutakty (CDI/CDM)","manuály 70–115 (1987–1993) a 75–125 (od 1997)"]},
+hodnoty:`f35|zapal|Předstih – volnoběh|3° ± 3° BTDC
+f35|zapal|Předstih – plný plyn|25° ± 3° BTDC (nenastavuje se, jen kontrola lampou)
+f35|zapal|Svíčka a mezera|NGK DPR6E, 0,8–0,9 mm
+f35|zapal|Sekundár cívky – odpor|2,2 kΩ ± 15 %
+f35|mech|Omezovač otáček|6300 ± 200 ot./min
+t15|zapal|Předstih – volnoběh|8° ± 1° BTDC (některé verze 15 hp: 6°; ověř podle s.č.)
+t15|zapal|Předstih – maximální|36° BTDC (nastavuje se šroubem maximálního předstihu)
+t15|zapal|Svíčka 6/8 hp|NGK BP8H-N-10, mezera 1,0 mm
+t15|zapal|Svíčka 9,9/15 hp|NGK BP8HS-15, mezera 1,5 mm
+f15|zapal|Předstih – volnoběh|5° ± 5° BTDC
+f15|zapal|Předstih – plný plyn|28° BTDC (řídí počítač)
+f15|zapal|Svíčka a mezera|NGK DCPR6E, 0,9 mm
+f40|zapal|Předstih – volnoběh|řídí ECM, mění se (nenastavuje se)
+f40|zapal|Předstih – 1500–1800 ot./min|14° BTDC
+f40|zapal|Předstih – plný plyn (6000 ot./min)|28° BTDC
+f40|zapal|Předstih – startovací režim / vadné čidlo teploty|pevně 10° BTDC
+f40|zapal|Svíčka a mezera|Champion RA8HC, 1,0 mm; moment 17 Nm
+f40|zapal|Pořadí zapalování|1-3-4-2
+f21|zapal|Předstih|řídí ECM (digitální indukční zapalování)
+f21|zapal|Svíčka – utahovací moment / pořadí zapalování|27 Nm / 1-3-4-2
+opt90|zapal|Předstih – volnoběh i maximum|nenastavuje se, řídí PCM/ECM
+opt108|zapal|Předstih – volnoběh i maximum|nenastavuje se, řídí PCM
+old|zapal|Předstih 125 hp dvoutakt (od 1997) – volnoběh|4° ATDC až 2° BTDC
+old|zapal|Předstih 125 hp dvoutakt (od 1997) – plný plyn|23° BTDC
+old|zapal|Maximální předstih, některé modely 70–115 (1987–1993)|při protáčení nastav 25° BTDC (za chodu pak 23°); liší se podle modelu a s.č.
+f40|palivo|Mechanické zvedací čerpadlo – tlak|20–41 kPa (3–6 psi)
 f40|palivo|Elektrické čerpadlo – tlak na liště|290–303 kPa (42–44 psi)
 f40|elektro|Vstřikovač – odpor|10,0–13,5 Ω
 f40|zapal|Snímač polohy kliky – odpor (červený–bílý)|300–350 Ω
@@ -69,6 +94,7 @@ ver|mech|200–275 hp (2004): volnoběh / plný plyn|550 / 5800–6400 ot./min
 ver|elektro|Pojistky řídicí jednotky, cívek, palivových čerpadel|20 A
 f115y|elektro|Čidlo teploty vody – odpor|5 °C: 4,62 kΩ; 100 °C: 0,19 kΩ`.split("\n").map(l=>{const[m,s,n,h]=l.split("|");return{m,s,n,h}}),
 postupy:[
+["zapal","Jak zkontrolovat předstih stroboskopem",["Zjisti ze sériového čísla a manuálu, zda se předstih nastavuje, nebo ho řídí počítač.","Indukční snímač lampy nasaď na kabel válce č. 1 (horní).","Motor zahřej, loď musí být bezpečně uvázaná nebo motor ve zkušební nádrži. Nikdy netestuj bez vody.","Odečti stupně na setrvačníku proti ukazateli na volnoběh a v předepsaných otáčkách.","Pozor na točící se setrvačník a řemen, žádné volné oblečení.","U počítačem řízených motorů se nic neseřizuje: při odchylce zkontroluj čidla, kódy v CDS a polohu snímače."]],
 ["zapal","Jak změřit cívku (odpor)",["Vypni zapalování a odpoj konektor cívky.","Odečti odpor samotných šňůr multimetru.","Primár měř mezi svorkami primáru, sekundár mezi vývodem na svíčku a druhým vývodem podle manuálu.","Porovnej s hodnotou pro svůj model i s ostatními cívkami. Odpor v pořádku ještě nevylučuje průraz pod zátěží."]],
 ["zapal","Jak změřit špičkové napětí (DVA)",["Použij DVA adaptér nebo multimetr s funkcí peak, obyčejný voltmetr ukáže nesmysl.","Měř se zapojenými konektory, jehlovou sondou zezadu.","Na primáru cívky jsou stovky voltů, nedotýkej se hrotů.","Zapiš hodnoty při protáčení a za chodu a porovnej s manuálem."]],
 ["palivo","Jak změřit tlak paliva (EFI)",["Pozor: palivo pod tlakem, žádný oheň ani jiskry, měj hadr.","Manometr připoj na zkušební ventil lišty.","Zapiš tlak se zapnutým klíčem, na volnoběh, v zátěži a pokles po vypnutí.","Nízký tlak: nejdřív ověř přívod paliva a filtry, teprve potom čerpadlo."]],
