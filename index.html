@@ -54,17 +54,18 @@ fetch("data.json?v=8").then(r=>r.json()).then(d=>{
   render("");
 });
 
+function homeHtml(){return '<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:4px">'+[["motory.html","Motory","Výkresy a díly podle modelu"],["diagnostika.html","Diagnostika","Závady a postupy"],["encyklopedie.html","Encyklopedie","Tlaky, odpory, napětí"],["vrtule.html","Vrtule","Konfigurátor a skluz"]].map(function(t){return '<a href="'+t[0]+'" class="card" style="display:block;margin:0;text-decoration:none;color:inherit;min-height:100px;border-top:4px solid #0a66c2"><div class="name" style="font-size:18px">'+t[1]+'</div><div class="sub">'+t[2]+'</div></a>'}).join("")+'</div><div class="empty" style="grid-column:1/-1">Díl najdeš zadáním kódu nebo názvu nahoře.</div>';}
 function render(term){
   term=norm(term.trim());
   let res;
-  if(!term){ res=DATA.slice(0,30); }
+  if(!term){ meta.textContent=DATA.length.toLocaleString("cs-CZ")+" dílů v databázi"; list.innerHTML=homeHtml(); return; }
   else{
     const toks=term.split(/\s+/);
     res=DATA.filter(x=>toks.every(t=> x._c.includes(t)||x._n.includes(t)));
     res.sort((a,b)=>(a._c.startsWith(term)?-1:0)-(b._c.startsWith(term)?-1:0));
   }
   meta.textContent = term ? res.length.toLocaleString("cs-CZ")+" výsledků" : DATA.length.toLocaleString("cs-CZ")+" dílů v databázi";
-  if(!res.length){ list.innerHTML='<div class="empty">Nic nenalezeno pro „'+term+'".<br>Zkus jiný kód nebo část názvu.</div>'; return; }
+  if(!res.length){ list.innerHTML='<div class="empty">Nic nenalezeno pro „'+esc(term)+'".<br>Zkus jiný kód nebo část názvu.</div>'; return; }
   list.innerHTML = res.slice(0,80).map(x=>`
     <div class="card">
       <div>
