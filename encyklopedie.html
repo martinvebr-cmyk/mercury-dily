@@ -1,0 +1,100 @@
+<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><title>Encyklopedie — Mercury Díly</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f4f6f9;color:#0a2540}
+header{position:sticky;top:0;background:#0a2540;color:#fff;padding:12px 16px}header a{color:#fff;text-decoration:none;font-size:20px;margin-right:8px}
+input,select,textarea{width:100%;margin-top:8px;padding:11px 12px;border:0;border-radius:10px;font:16px inherit;background:#fff;color:#0a2540}
+main{max-width:760px;margin:0 auto;padding:0 12px 40px}.box{background:#fff;border-radius:12px;padding:12px 14px;margin:10px 0;box-shadow:0 1px 3px rgba(10,37,64,.08);font-size:14px;line-height:1.5}
+.warn{background:#fff6e5;border:1px solid #f0d79a}.v{border-top:1px solid #eef2f7;padding:8px 0}.v b{display:block;color:#1565c0;font-size:16px}small{color:#67748a}
+textarea{border:1px solid #d5dce6}button{margin-top:8px;width:100%;padding:12px;border:0;border-radius:10px;background:#0a7d3c;color:#fff;font-weight:700;font-size:15px}summary{font-weight:600;cursor:pointer}</style></head><body>
+<header><a href="diagnostika.html">←</a><b>📘 Encyklopedie Mercury</b><input id="q" type="search" placeholder="Hledej (tlak, cívka, 150, OptiMax…)"><select id="m"></select></header>
+<main><div class="box warn">Hodnoty jsou z internetových kopií manuálů a bulletinů a <b>nejsou ověřené proti originálu</b>. Před opravou je zkontroluj v manuálu ke konkrétnímu sériovému číslu.</div>
+<div class="box"><b>🤖 Pomocník Claude</b><textarea id="a" rows="3" placeholder="Popiš motor, sériové číslo, závadu a co jsi naměřil…"></textarea><button id="b">Zeptat se Claude</button><small>Otevře Claude s tvým dotazem a hodnotami vybraného modelu. Odešli ho tam.</small></div>
+<div id="list"></div></main>
+<script>
+const S={palivo:"Palivo",zapal:"Zapalování",elektro:"Elektrika",nabij:"Nabíjení",start2:"Startování",mech:"Mechanika"};
+const $=i=>document.getElementById(i),norm=s=>s.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"");
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const D={modely:{"f15":["15 EFI FourStroke","servisní manuál 15 EFI FourStroke"],"f25":["25/30 EFI FourStroke","servisní manuál 25/30 EFI (2016)"],"f40":["40/50/60 EFI FourStroke","manuál 90-899975 (2008); tlak lišty: bulletin 2003-11 (od s.č. 0T409000)"],"f115y":["115 EFI FourStroke (starší, od 2001)","manuál 90-881980R1; bulletin 2003-11 (od s.č. 0T178500)"],"f75":["75/90/115 FourStroke EFI (od s.č. 1B366823)","manuál 90-899185; bulletin 2009-09"],"f21":["75–115 FourStroke 2.1 l","manuál 90-8M0082471 (2014)"],"f150":["150 FourStroke 3.0 l","manuál 90-8M0168224 (2020) a specifikace 150 FourStroke"],"ver":["Verado","bulletin 2009-09; manuál 90-896580 (2004); návod 8M0125708"],"opt90":["OptiMax 2.5 l 115–175 (systém 90 psi)","manuál 90-855347 (cca 1998–2007)"],"opt108":["OptiMax systém 108–109 psi","manuál 200 OptiMax Jet Drive; bulletin 2003-11"],"old":["Starší dvoutakty (CDI/CDM)","manuály 70–115 (1987–1993) a 75–125 (od 1997)"]},
+hodnoty:`f40|palivo|Mechanické zvedací čerpadlo – tlak|20–41 kPa (3–6 psi)
+f40|palivo|Elektrické čerpadlo – tlak na liště|290–303 kPa (42–44 psi)
+f40|elektro|Vstřikovač – odpor|10,0–13,5 Ω
+f40|zapal|Snímač polohy kliky – odpor (červený–bílý)|300–350 Ω
+f40|nabij|Stator – odpor (žlutý–žlutý)|0,2–0,3 Ω
+f40|elektro|Hlavní relé – odpor cívky|81–99 Ω
+f115y|palivo|Tlak paliva při 1500 ot./min|283–304 kPa (41–44 psi)
+f115y|zapal|Cívka – primár|1,8–2,6 Ω
+f115y|zapal|Cívka válců 1 a 4 – sekundár mezi koncovkami|18,97–35,23 kΩ
+f115y|zapal|Primár cívky – špičkové napětí (DVA)|protáčení 400 ot.: 180–320 V; 1500: 230–290 V; 3500: 280–340 V
+f115y|zapal|Snímač polohy kliky – odpor|445–565 Ω
+f115y|zapal|Snímač polohy kliky – špičkové napětí|protáčení: 3,0–6,3 V; volnoběh: 9–16 V; 1500: 18–28 V; 3500: 35–55 V
+f115y|elektro|TPS – napájení / výstup na volnoběh|5,0 ± 0,25 V / 0,718–0,746 V
+f115y|nabij|Stator – odpor|0,2–0,8 Ω
+f75|palivo|Tlak na liště, motor stojí (klíč zapnutý)|350 ± 32 kPa (50,7 ± 4,6 psi)
+f75|palivo|Tlak na liště za chodu|mění se s podtlakem v sání; závada „nízký tlak“ se posuzuje proti 281–345 kPa (41–50 psi)
+f75|palivo|Zvedací čerpadlo – maximální podtlak v sání|10,16 kPa (3 inHg)
+f75|palivo|Filtrace paliva|20 mikronů
+f75|zapal|Svíčka a mezera|NGK LFR4A-E, 0,8 mm
+f21|zapal|Svíčka a mezera|NGK ZFR5F, 0,8 mm
+f21|zapal|Snímač polohy kliky – odpor|300–350 Ω
+f21|mech|Volnoběh / plný plyn|700 ± 50; 75/80 hp: 4500–5500; 90–115 hp: 5000–6000 ot./min
+f150|palivo|Tlak na liště, motor stojí|335–375 kPa (48,6–54,4 psi)
+f150|palivo|Tlak na liště na volnoběh|280–320 kPa (40,6–46,4 psi)
+f150|palivo|Vnitřní regulace vysokotlakého čerpadla|689,5 kPa (100 psi)
+f150|zapal|Cívka – odpor mezi piny A a B|0,3–0,5 Ω
+f150|zapal|Cívka – odpor mezi vývody na svíčky|7,2–8,8 kΩ
+f150|nabij|Regulované napětí|14,4 ± 0,4 V
+f150|nabij|Proud do baterie|1000 ot.: 23–30 A; 3000 ot.: 44–51 A
+f150|start2|Odběr startéru|v zátěži 150–225 A; naprázdno 50–70 A
+ver|palivo|Tlak na liště (řízený podle sání)|přibližně 276–414 kPa (40–60 psi)
+ver|palivo|Výpočet správného tlaku z hodnoty v CDS|tlak v sání (abs.) − atmosférický tlak + 350 kPa; tolerance ± 32 kPa
+opt90|palivo|Tlak paliva|89 ± 2 psi (613,5 ± 13,8 kPa)
+opt90|palivo|Tlak vzduchu|79 ± 2 psi (544 ± 13,8 kPa)
+opt90|palivo|Rozdíl palivo – vzduch|10 psi (69 kPa)
+opt90|palivo|Nízkotlaké elektrické čerpadlo – výstup|6–9 psi (41–62 kPa)
+opt90|palivo|Odběr čerpadel|vysokotlaké 5–9 A; nízkotlaké 1–2 A
+opt90|elektro|Palivový vstřikovač – odpor|1,8 ± 0,1 Ω
+opt90|elektro|Přímý (vzduchový) vstřikovač – odpor|1,3 ± 0,3 Ω
+opt108|palivo|Tlak paliva|109 ± 2 psi (751,5 ± 14 kPa)
+opt108|palivo|Tlak vzduchu / rozdíl|95 ± 2 psi (655 ± 14 kPa) / 15 psi
+opt108|palivo|Vysokotlaké čerpadlo – odběr a odpor|10–14 A; 1,0–1,8 Ω
+old|zapal|Cívka 70–115 (1987–1993) – primár / sekundár|0,02–0,04 Ω / 800–1100 Ω
+old|zapal|Modul CDM – napětí na svíčce|přibližně 45 000 V
+f15|zapal|Cívka – primár|0,26–0,35 Ω
+f15|zapal|Cívka – sekundár (s kabely a koncovkami)|16,8–20,2 kΩ
+f15|zapal|Kabel svíčky (bez koncovky)|3,0–7,5 kΩ
+f15|zapal|Snímač polohy kliky – odpor|148–222 Ω
+f25|palivo|Mechanické čerpadlo – tlak|29 kPa (4,2 psi)
+f25|palivo|Elektrické čerpadlo – tlak|294 kPa ± 10 % (42,6 psi)
+ver|zapal|Svíčka a mezera (L6 2.6 l)|NGK ILFR6G(-E), 0,8 mm
+ver|mech|200–275 hp (2004): volnoběh / plný plyn|550 / 5800–6400 ot./min
+ver|elektro|Pojistky řídicí jednotky, cívek, palivových čerpadel|20 A
+f115y|elektro|Čidlo teploty vody – odpor|5 °C: 4,62 kΩ; 100 °C: 0,19 kΩ`.split("\n").map(l=>{const[m,s,n,h]=l.split("|");return{m,s,n,h}}),
+postupy:[
+["zapal","Jak změřit cívku (odpor)",["Vypni zapalování a odpoj konektor cívky.","Odečti odpor samotných šňůr multimetru.","Primár měř mezi svorkami primáru, sekundár mezi vývodem na svíčku a druhým vývodem podle manuálu.","Porovnej s hodnotou pro svůj model i s ostatními cívkami. Odpor v pořádku ještě nevylučuje průraz pod zátěží."]],
+["zapal","Jak změřit špičkové napětí (DVA)",["Použij DVA adaptér nebo multimetr s funkcí peak, obyčejný voltmetr ukáže nesmysl.","Měř se zapojenými konektory, jehlovou sondou zezadu.","Na primáru cívky jsou stovky voltů, nedotýkej se hrotů.","Zapiš hodnoty při protáčení a za chodu a porovnej s manuálem."]],
+["palivo","Jak změřit tlak paliva (EFI)",["Pozor: palivo pod tlakem, žádný oheň ani jiskry, měj hadr.","Manometr připoj na zkušební ventil lišty.","Zapiš tlak se zapnutým klíčem, na volnoběh, v zátěži a pokles po vypnutí.","Nízký tlak: nejdřív ověř přívod paliva a filtry, teprve potom čerpadlo."]],
+["palivo","Jak změřit odběr palivového čerpadla",["Použij DC kleště na napájecím vodiči čerpadla.","Vysoký odběr: zalepené nebo zadřené čerpadlo. Nízký odběr: zkontroluj sítko a přívod paliva."]],
+["elektro","Napájení cívek, vstřikovačů a čerpadel",["Se zapnutým klíčem (případně při protáčení) změř napětí proti kostře, má být blízké napětí baterie.","Když chybí, zkontroluj pojistku, hlavní relé a konektory.","Vstřikovače a cívky spíná řídicí jednotka po kostře; impulz ověř noid lampou nebo osciloskopem."]],
+["elektro","Čidlo teploty a další čidla",["Odpoj konektor a změř odpor čidla při známé teplotě; se zahřátím má plynule klesat.","Porovnej s tabulkou pro svůj model, křivky se mezi čidly liší.","V CDS G3 porovnej teplotu u studeného motoru s teplotou okolí.","Zkontroluj napájení 5 V a kostru v konektoru."]],
+["mech","Houkačka: co znamená pípání",["Jedno pípnutí po zapnutí klíče je test. Když chybí, zkontroluj houkačku.","Trvalý tón: vážná závada (přehřátí, tlak oleje, přetočení). Uber plyn, motor chráněný systémem Guardian omezí výkon.","Čtyři pípnutí každé 2 minuty: málo oleje v zásobníku nebo voda v palivovém filtru (podle modelu).","Kódy závad načti přes CDS G3. Význam signálů ověř v návodu k modelu."]]
+]};
+function render(){
+ const t=norm($("q").value).split(/\s+/).filter(Boolean),hit=s=>t.every(x=>norm(s).includes(x)),sel=$("m").value;
+ let h="";
+ for(const[k,[n,z]]of Object.entries(D.modely)){
+  if(sel&&sel!=k)continue;
+  const r=D.hodnoty.filter(v=>v.m==k&&hit([n,S[v.s],v.n,v.h].join(" ")));
+  if(r.length)h+=`<details class="box"${sel||t.length?" open":""}><summary>${esc(n)} (${r.length})</summary>`+r.map(v=>`<div class="v"><small>${S[v.s]}</small> ${esc(v.n)}<b>${esc(v.h)}</b></div>`).join("")+`<small>Zdroj: ${esc(z)}</small></details>`;
+ }
+ for(const[s,n,k]of D.postupy)if(hit([S[s],n,...k].join(" ")))h+=`<details class="box"><summary>📏 ${esc(n)}</summary><ol>${k.map(x=>`<li>${esc(x)}</li>`).join("")}</ol><small>Obecná dílenská praxe</small></details>`;
+ $("list").innerHTML=h||'<div class="box">Nic nenalezeno.</div>';
+}
+$("b").onclick=()=>{
+ const d=$("a").value.trim(),k=$("m").value;
+ if(!d){$("a").focus();return;}
+ let p="Jsi pomocník v servisu lodních motorů Mercury. Odpovídej česky, navrhni postup diagnostiky krok za krokem. Nevymýšlej hodnoty; když si nejsi jistý, napiš to.\n\nDotaz: "+d;
+ if(k)p+="\n\nModel: "+D.modely[k][0]+"\nNeověřené hodnoty z encyklopedie:\n"+D.hodnoty.filter(v=>v.m==k).map(v=>"- "+v.n+": "+v.h).join("\n");
+ window.open("https://claude.ai/new?q="+encodeURIComponent(p.slice(0,4000)),"_blank");
+};
+$("m").innerHTML='<option value="">Všechny modely</option>'+Object.entries(D.modely).map(([k,v])=>`<option value="${k}">${esc(v[0])}</option>`).join("");$("q").oninput=$("m").onchange=render;render();
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
+</script></body></html>
