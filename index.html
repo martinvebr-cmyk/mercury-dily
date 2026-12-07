@@ -28,16 +28,26 @@
   .mtag.orig{background:#e7eef7;color:#1565c0} .mtag.rec{background:#fdeede;color:#b5651d}
   .rrp{font-size:12px;color:var(--muted);text-decoration:line-through}
   .badge{display:inline-block;background:#e7f5ec;color:var(--green);font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;margin-top:4px}
+  .code{cursor:pointer}
   .empty{text-align:center;color:var(--muted);padding:60px 20px;font-size:15px}
   .hint{font-size:12px;opacity:.7;margin-top:6px}
+  .home{grid-column:1/-1}
+  .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:4px}
+  @media(min-width:820px){.tiles{grid-template-columns:repeat(4,1fr)}}
+  .tile{display:flex;flex-direction:column;gap:4px;background:#fff;border:1px solid #e0e5ec;border-radius:18px;padding:16px;text-decoration:none;color:var(--navy);box-shadow:0 6px 16px rgba(11,28,46,.07);min-height:132px}
+  .tile b{font-size:17px;margin-top:8px}.tile small{color:var(--muted);font-size:12px;line-height:1.35}
+  .ico{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center}
+  .ico svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .home h2{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:22px 4px 10px}
+  .quick{display:flex;flex-wrap:wrap;gap:8px}
+  .quick button{border:1px solid #d5dce6;background:#fff;color:var(--navy);border-radius:20px;padding:10px 15px;font:600 14px inherit;cursor:pointer}
 </style>
 <script src="app.js" defer></script></head>
 <body>
 <header>
-  <div class="brand">⚓ Mercury Díly <small>Vebr Marine</small> <a href="diagnostika.html" style="float:right;margin-left:6px;color:#fff;text-decoration:none;background:#0a7d3c;padding:5px 11px;border-radius:8px;font-size:13px;font-weight:600">Diagnostika ▸</a> <a href="motory.html" style="float:right;color:#fff;text-decoration:none;background:#1565c0;padding:5px 11px;border-radius:8px;font-size:13px;font-weight:600">Motory ▸</a></div>
-  <a href="vrtule.html" style="display:block;margin-top:10px;padding:9px;border-radius:10px;background:#b5651d;color:#fff;text-decoration:none;font-weight:700;text-align:center;font-size:14px">Konfigurátor vrtulí ▸</a>
+  <div class="brand">⚓ Mercury Díly <small>Vebr Marine</small></div>
   <div class="searchwrap">
-    <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Zadej kód dílu nebo název…" autofocus>
+    <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Zadej kód dílu nebo název…">
   </div>
 </header>
 <div class="meta" id="meta">Načítám databázi…</div>
@@ -54,7 +64,14 @@ fetch("data.json?v=8").then(r=>r.json()).then(d=>{
   render("");
 });
 
-function homeHtml(){return '<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:4px">'+[["motory.html","Motory","Výkresy a díly podle modelu"],["diagnostika.html","Diagnostika","Závady a postupy"],["encyklopedie.html","Encyklopedie","Tlaky, odpory, napětí"],["vrtule.html","Vrtule","Konfigurátor a skluz"]].map(function(t){return '<a href="'+t[0]+'" class="card" style="display:block;margin:0;text-decoration:none;color:inherit;min-height:100px;border-top:4px solid #0a66c2"><div class="name" style="font-size:18px">'+t[1]+'</div><div class="sub">'+t[2]+'</div></a>'}).join("")+'</div><div class="empty" style="grid-column:1/-1">Díl najdeš zadáním kódu nebo názvu nahoře.</div>';}
+const QUICK=[["Impeller","impeller"],["Svíčky","spark plug"],["Filtry","filter"],["Anody","anode"],["Termostaty","thermostat"],["Řemeny","belt"]];
+const TILES=[["motory.html","Motory","Výkresy a díly podle modelu","#0a66c2",'<path d="M7 3h8l2 6H5zM11 9v8M8 17h6M11 17v4"/>'],["diagnostika.html","Diagnostika","Závady, měření, předstih","#0a7d3c",'<path d="M3 12h4l2-6 4 12 2-6h6"/>'],["encyklopedie.html","Encyklopedie","Tlaky, odpory, pomocník Claude","#6d4bc3",'<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14"/>'],["vrtule.html","Vrtule","Konfigurátor a skluz","#c0641c",'<circle cx="12" cy="12" r="2"/><path d="M12 10C9 6 10 3 13 3s3 4-1 7M14 13c5-1 7 1 6 4s-5 1-6-4M10 13c-2 5-5 6-6 3s2-5 6-3"/>']];
+function recent(){try{const r=JSON.parse(localStorage.getItem("vm-recent"));return Array.isArray(r)?r.filter(x=>typeof x=="string").slice(0,6):[]}catch(e){return[]}}
+function remember(){const v=q.value.trim();if(v.length<3)return;try{localStorage.setItem("vm-recent",JSON.stringify([v,...recent().filter(x=>x!==v)].slice(0,6)))}catch(e){}}
+q.addEventListener("change",remember);
+list.addEventListener("click",e=>{const c=e.target.closest(".code");if(!c||!navigator.clipboard)return;const k=c.textContent;navigator.clipboard.writeText(k).then(()=>{remember();c.textContent="✓ zkopírováno";setTimeout(()=>c.textContent=k,1200)}).catch(()=>{})});
+function homeHtml(){return '<div class="home"><div class="tiles">'+TILES.map(t=>'<a class="tile" href="'+t[0]+'"><span class="ico" style="background:'+t[3]+'"><svg viewBox="0 0 24 24">'+t[4]+'</svg></span><b>'+t[1]+'</b><small>'+t[2]+'</small></a>').join("")+'</div><h2>Rychlé hledání dílů</h2><div class="quick">'+QUICK.map(x=>'<button type="button" data-q="'+x[1]+'">'+x[0]+'</button>').join("")+'</div>'+(recent().length?'<h2>Naposledy hledané</h2><div class="quick">'+recent().map(x=>'<button type="button" data-q="'+esc(x).replace(/"/g,"&quot;")+'">'+esc(x)+'</button>').join("")+'</div>':'')+'</div>';}
+list.addEventListener("click",e=>{const b=e.target.closest(".quick button");if(!b)return;q.value=b.dataset.q;render(q.value);scrollTo(0,0);});
 function render(term){
   term=norm(term.trim());
   let res;
