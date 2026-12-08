@@ -1,0 +1,130 @@
+<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><title>Zakázky — Mercury Díly</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f4f6f9;color:#0a2540}
+header{background:#0a2540;color:#fff;padding:14px 16px}header a{color:#fff;text-decoration:none;font-size:20px;margin-right:8px}
+main{max-width:760px;margin:0 auto;padding:0 12px 40px}.box{background:#fff;border-radius:12px;padding:12px 14px;margin:10px 0;font-size:14px;line-height:1.5}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.w{grid-column:1/-1}label{font-size:12px;color:#67748a;display:block}
+input,select,textarea{width:100%;padding:10px;border:1px solid #d5dce6;border-radius:9px;font-size:16px;background:#fff;color:#0a2540;font-family:inherit}
+button,.btn{margin:8px 6px 0 0;padding:11px 14px;border:0;border-radius:10px;background:#0a66c2;color:#fff;font-weight:700;font-size:14px;cursor:pointer;display:inline-block}
+button.sec,.btn.sec{background:#e9eef5;color:#0a2540}button.del{background:#fbe9e7;color:#b3261e}
+.job{cursor:pointer;display:flex;justify-content:space-between;gap:8px}small{color:#67748a}h3{margin:4px 0 8px;font-size:15px}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:#e8f0fb;color:#1565c0;white-space:nowrap;align-self:flex-start}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid #eef2f7;color:#0a2540;font-size:14px}.chk input{width:22px;height:22px;flex:0 0 auto}
+.p{display:grid;grid-template-columns:1fr 64px auto;gap:8px;align-items:center;border-top:1px solid #eef2f7;padding:7px 0}.p button{margin:0;padding:8px 11px}
+.warn{background:#fff6e5;border:1px solid #f0d79a}#print{display:none;white-space:pre-wrap;font-size:13px;padding:16px}
+@media print{header,main,.vm-nav,.vm-back{display:none!important}#print{display:block}body{background:#fff!important;padding:0!important}}</style>
+<script src="app.js" defer></script></head><body>
+<header><a href="index.html">←</a><b>📋 Zakázkový list</b></header>
+<main>
+<div id="listview">
+ <button id="new">+ Nová zakázka</button>
+ <div class="box"><input id="find" type="search" placeholder="Hledej zákazníka, motor, sériové číslo…" aria-label="Hledat zakázku"><select id="fst" style="margin-top:8px" aria-label="Stav"><option value="">Všechny stavy</option></select></div>
+ <div id="jobs"></div>
+ <div class="box warn"><small>Zakázky se ukládají jen v tomto zařízení, na internet se neposílají. Telefon a notebook je mají každý zvlášť. Pravidelně si ulož zálohu, vymazání dat prohlížeče zakázky smaže.</small><br><button class="sec" id="exp">Uložit zálohu</button><label class="btn sec">Načíst zálohu<input id="imp" type="file" accept=".json,application/json" hidden></label></div>
+</div>
+<div id="jobview" hidden>
+ <button class="sec" id="back">← Seznam zakázek</button>
+ <div class="box"><h3>Zákazník a motor</h3><div class="g">
+  <label>Zákazník<input data-k="cust" autocomplete="off"></label><label>Telefon<input data-k="phone" type="tel" autocomplete="off"></label>
+  <label>Datum<input data-k="date" type="date"></label><label>Stav<select data-k="status" id="status"></select></label>
+  <label class="w">Loď<input data-k="boat"></label><label class="w">Motor<input data-k="motor" list="mlist"></label><datalist id="mlist"></datalist>
+  <label>Sériové číslo<input data-k="serial" autocomplete="off" autocapitalize="characters"></label><label>Motohodiny<input data-k="hours" inputmode="decimal"></label></div></div>
+ <div class="box"><h3>Práce</h3><label>Co se dělalo<textarea data-k="work" rows="4"></textarea></label><label>Poznámka (závady, co objednat)<textarea data-k="note" rows="3"></textarea></label></div>
+ <div class="box"><h3>Kontrolní seznam</h3><select id="tpl" aria-label="Vyber seznam"></select><div id="checks"></div><small>Obecný seznam, postup a náplně vždy podle manuálu motoru.</small></div>
+ <div class="box"><h3>Díly</h3><div id="parts"></div>
+  <div class="g"><label>Kód dílu<input id="code" autocomplete="off" autocapitalize="characters"></label><div style="align-self:end"><button id="addp">Přidat díl</button></div></div>
+  <button class="sec" id="cart">Přidat díly z košíku</button><div id="msg" role="status"></div>
+  <div class="g" style="margin-top:8px"><label class="w">Práce (Kč)<input data-k="labour" type="number" inputmode="decimal"></label></div>
+  <p id="total"></p></div>
+ <button id="copy">Kopírovat jako text</button><button class="sec" id="prt">Tisk</button><button class="del" id="del">Smazat zakázku</button>
+</div>
+</main>
+<div id="print"></div>
+<script>
+var KEY="vmJobs",ST=["Přijato","Rozpracováno","Čeká na díly","Hotovo","Vyfakturováno"];
+var TPL={"Zazimování – přívěsný motor":["Propláchnout chladicí systém sladkou vodou","Přidat stabilizátor paliva a protočit motor","Ošetřit válce konzervačním olejem","Vyměnit motorový olej a filtr (čtyřtakt)","Vyměnit olej v převodovce, zkontrolovat vodu v oleji","Vyměnit nebo zkontrolovat palivový filtr","Zkontrolovat impeller","Sundat vrtuli, namazat hřídel","Zkontrolovat anody","Nechat vytéct vodu, motor skladovat svisle","Odpojit a nabíjet baterii"],
+"Zazimování – vestavěný / Z-pohon":["Propláchnout chladicí systém","Vypustit vodu z bloku, výfukových svodů a hadic","Naplnit nemrznoucí směsí, pokud to manuál předepisuje","Přidat stabilizátor paliva","Ošetřit válce konzervačním olejem","Vyměnit motorový olej a filtr","Vyměnit olej v Z-pohonu, zkontrolovat vodu v oleji","Vyměnit palivové filtry","Zkontrolovat manžety, kardany a ložisko","Namazat mazací místa","Sundat vrtuli, namazat hřídel","Zkontrolovat anody","Odpojit a nabíjet baterii"],
+"Jarní odzimování":["Nabít a zapojit baterii","Namontovat vypouštěcí zátky a zkontrolovat hadice","Zkontrolovat hladiny olejů a těsnost","Zkontrolovat palivo a palivové vedení","Zkontrolovat řemeny","Nasadit vrtuli, zkontrolovat náboj","Zkontrolovat pojistku vypnutí motoru (lanyard)","Spustit s přívodem vody, zkontrolovat chlazení","Zkontrolovat trim, řízení a řazení","Zkušební jízda: max. otáčky a teplota"]};
+var $=function(i){return document.getElementById(i)},esc=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+function read(k){try{var a=JSON.parse(localStorage.getItem(k));return Array.isArray(a)?a:[]}catch(e){return[]}}
+var jobs=read(KEY),cur=null,PRICES=null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(jobs))}catch(e){alert("Zakázku se nepodařilo uložit. Zkontroluj, že prohlížeč není v anonymním režimu.")}}
+var kc=function(n){return Math.round(n).toLocaleString("cs-CZ")+" Kč"};
+var dcz=function(d){return d?d.split("-").reverse().join(". "):""};
+ST.forEach(function(s){$("status").add(new Option(s,s));$("fst").add(new Option(s,s))});
+$("tpl").add(new Option("Bez seznamu",""));Object.keys(TPL).forEach(function(t){$("tpl").add(new Option(t,t))});
+function list(){
+ var q=$("find").value.trim().toLowerCase(),s=$("fst").value;
+ var r=jobs.filter(function(j){return(!s||j.status===s)&&(!q||[j.cust,j.phone,j.boat,j.motor,j.serial,j.work,j.note].join(" ").toLowerCase().indexOf(q)>=0)}).sort(function(a,b){return String(b.date).localeCompare(String(a.date))||b.id-a.id});
+ $("jobs").innerHTML=r.map(function(j){return '<div class="box job" tabindex="0" data-id="'+esc(j.id)+'"><div><b>'+esc(j.cust||"Bez jména")+'</b><br>'+esc([j.motor,j.boat].filter(Boolean).join(" · "))+'<br><small>'+esc([dcz(j.date),j.serial&&"S/N "+j.serial].filter(Boolean).join(" · "))+'</small></div><span class="tag">'+esc(j.status)+'</span></div>'}).join("")||'<div class="box"><small>'+(jobs.length?"Nic nenalezeno.":"Zatím tu není žádná zakázka.")+'</small></div>';
+}
+function show(j){
+ cur=j;$("listview").hidden=!!j;$("jobview").hidden=!j;$("msg").textContent="";
+ if(!j){list();return}
+ document.querySelectorAll("[data-k]").forEach(function(e){e.value=j[e.dataset.k]||""});
+ $("tpl").value=j.tpl||"";checks();parts();scrollTo(0,0);
+}
+function checks(){
+ var t=TPL[cur.tpl]||[],c=cur.checks||{};
+ $("checks").innerHTML=t.map(function(x){return '<label class="chk"><input type="checkbox" data-c="'+esc(x)+'"'+(c[x]?" checked":"")+'><span>'+esc(x)+'</span></label>'}).join("");
+}
+function total(){
+ var s=0,unk=0;cur.parts.forEach(function(p){if(p.price==null)unk++;else s+=p.price*p.qty});
+ var l=parseFloat(cur.labour)||0;
+ $("total").innerHTML="Díly (ceníkové ceny): <b>"+kc(s)+"</b>"+(unk?" + "+unk+" bez ceny":"")+"<br>Celkem s prací: <b>"+kc(s+l)+"</b>";
+}
+function parts(){
+ $("parts").innerHTML=cur.parts.map(function(p,i){return '<div class="p"><div>'+esc(p.name||"Díl")+'<br><small>'+esc(p.num)+' · '+(p.price==null?"na dotaz":kc(p.price))+'</small></div><input type="number" min="1" inputmode="numeric" value="'+(+p.qty||1)+'" data-q="'+i+'" aria-label="Počet kusů"><button class="del" data-x="'+i+'" aria-label="Odebrat díl">✕</button></div>'}).join("");
+ total();
+}
+function addPart(p){var e=cur.parts.filter(function(x){return x.num===p.num})[0];if(e)e.qty+=p.qty;else cur.parts.push(p)}
+$("new").onclick=function(){var d=new Date(),j={id:Date.now(),date:new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),status:ST[0],parts:[],checks:{}};jobs.push(j);save();show(j)};
+$("back").onclick=function(){
+ if(!["cust","phone","boat","motor","serial","hours","work","note","labour"].some(function(k){return cur[k]})&&!cur.parts.length&&!cur.tpl){jobs.splice(jobs.indexOf(cur),1);save()}
+ show(null)};
+$("jobs").onclick=function(e){var b=e.target.closest("[data-id]");if(b)show(jobs.filter(function(j){return String(j.id)===b.dataset.id})[0])};
+$("jobs").onkeydown=function(e){if(e.key==="Enter")$("jobs").onclick(e)};
+$("find").oninput=list;$("fst").onchange=list;
+document.querySelectorAll("[data-k]").forEach(function(e){e.oninput=e.onchange=function(){cur[e.dataset.k]=e.value;save();if(e.dataset.k==="labour")total()}});
+$("tpl").onchange=function(){cur.tpl=this.value;save();checks()};
+$("checks").onchange=function(e){cur.checks=cur.checks||{};cur.checks[e.target.dataset.c]=e.target.checked;save()};
+$("parts").onchange=function(e){if(e.target.dataset.q){cur.parts[+e.target.dataset.q].qty=Math.max(1,parseInt(e.target.value)||1);save();parts()}};
+$("parts").onclick=function(e){var x=e.target.dataset.x;if(x!=null){cur.parts.splice(+x,1);save();parts()}};
+$("cart").onclick=function(){
+ var c=read("mercuryCart");if(!c.length){$("msg").textContent="Košík je prázdný. Díly do něj přidáš na stránce motoru.";return}
+ c.forEach(function(x){addPart({num:x.num,name:x.name,price:x.price==null?null:+x.price,qty:+x.qty||1})});save();parts();
+ $("msg").textContent="Přidáno z košíku: "+c.length+" položek. Košík zůstal beze změny, před další zakázkou ho vymaž.";
+};
+$("addp").onclick=function(){
+ var j=cur,code=$("code").value.trim().toUpperCase().replace(/\s+/g,"");if(!code)return;
+ (PRICES?Promise.resolve():fetch("data.json?v=8").then(function(r){return r.json()}).then(function(d){PRICES={};d.forEach(function(x){PRICES[String(x.c).toUpperCase().replace(/\s+/g,"")]=x})})).catch(function(){}).then(function(){
+  if(cur!==j)return;var x=PRICES&&PRICES[code];
+  addPart({num:x?x.c:code,name:x?x.n:"",price:x&&x.p!=null?x.p:null,qty:1});save();parts();$("code").value="";
+  $("msg").textContent=x?"Přidáno: "+x.n:"Kód v ceníku není, přidal jsem ho bez ceny.";
+ });
+};
+$("code").onkeydown=function(e){if(e.key==="Enter")$("addp").onclick()};
+function text(){
+ var j=cur,l=["ZAKÁZKOVÝ LIST – VebrMarine",""];
+ [["Datum",dcz(j.date)],["Stav",j.status],["Zákazník",j.cust],["Telefon",j.phone],["Loď",j.boat],["Motor",j.motor],["Sériové číslo",j.serial],["Motohodiny",j.hours]].forEach(function(a){if(a[1])l.push(a[0]+": "+a[1])});
+ if(j.work)l.push("","Provedená práce:",j.work);
+ if(j.note)l.push("","Poznámka:",j.note);
+ if(TPL[j.tpl]){l.push("",j.tpl+":");TPL[j.tpl].forEach(function(x){l.push(((j.checks||{})[x]?"[x] ":"[ ] ")+x)})}
+ var s=0;
+ if(j.parts.length){l.push("","Díly:");j.parts.forEach(function(p){if(p.price!=null)s+=p.price*p.qty;l.push(p.qty+"× "+p.num+" "+(p.name||"")+" – "+(p.price==null?"na dotaz":kc(p.price*p.qty)))});l.push("Díly celkem: "+kc(s))}
+ var w=parseFloat(j.labour)||0;if(w)l.push("Práce: "+kc(w));if(s||w)l.push("Celkem: "+kc(s+w));
+ return l.join("\n");
+}
+$("copy").onclick=function(){var t=text(),b=this;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent="Zkopírováno";setTimeout(function(){b.textContent="Kopírovat jako text"},1800)}).catch(function(){prompt("Zkopíruj text:",t)})};
+$("prt").onclick=function(){$("print").textContent=text();print()};
+$("del").onclick=function(){if(confirm("Opravdu smazat tuto zakázku? Nejde vrátit.")){jobs.splice(jobs.indexOf(cur),1);save();show(null)}};
+$("exp").onclick=function(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(jobs,null,1)],{type:"application/json"}));a.download="zakazky-zaloha-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove()};
+$("imp").onchange=function(){
+ var f=this.files[0],i=this;if(!f)return;
+ f.text().then(function(t){var d=JSON.parse(t);if(!Array.isArray(d))throw 0;var n=0;
+  d.forEach(function(j){if(j&&j.id&&!jobs.some(function(x){return x.id===j.id})){j.parts=Array.isArray(j.parts)?j.parts:[];jobs.push(j);n++}});
+  save();list();alert("Načteno nových zakázek: "+n+". Stávající zůstaly beze změny.")}).catch(function(){alert("Tohle není záloha zakázek.")}).then(function(){i.value=""});
+};
+Promise.all(["models","models_extra"].map(function(n){return fetch("engine/"+n+".json").then(function(r){return r.json()}).catch(function(){return[]})})).then(function(a){$("mlist").innerHTML=a[0].concat(a[1]).map(function(m){return '<option value="'+esc(m.name)+'">'}).join("")});
+list();
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script></body></html>
