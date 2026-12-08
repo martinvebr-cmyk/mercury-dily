@@ -24,10 +24,11 @@ button,.btn{margin:8px 6px 0 0;padding:11px 14px;border:0;border-radius:10px;bac
   <label>Kdy<input id="rd" type="date"></label><label>Motohodiny<input id="rh" type="number" inputmode="decimal"></label>
   <label class="w">Druh<select id="rt"></select></label><label class="w">Co se udělalo, jaké díly<textarea id="rw" rows="3"></textarea></label><label class="w">Kdo to dělal<input id="rp"></label></div><button id="add">Uložit servis</button><div id="msg" role="status"></div></div>
  <div class="box"><h3>Historie servisu</h3><div id="hist"></div></div>
+ <button id="job">+ Zakázka pro tuto loď</button><button class="sec" id="remind">Připomínka majiteli</button>
  <button class="sec" id="copy">Kopírovat historii</button><button class="del" id="del">Smazat loď</button></div>
 </main>
 <script>
-var KEY="vmBoats",TYPES=["Roční servis / 100 h","Velký servis 3 roky / 300 h","Zazimování","Odzimování","Oprava","Jiné"];
+var KEY="vmBoats",TYPES=["Roční servis / 100 h","Velký servis 3 roky / 300 h","Zazimování","Odzimování","Oprava","Jiné","Záběhový servis 20 h"];
 var $=function(i){return document.getElementById(i)},esc=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
 var boats=[],cur=null,MODELS=[];
 try{var a=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(a))boats=a}catch(e){}
@@ -79,6 +80,14 @@ $("add").onclick=function(){
  save();$("rw").value="";$("msg").textContent="Servis zapsán.";detail();history();
 };
 $("hist").onclick=function(e){var id=e.target.dataset.r;if(id&&confirm("Smazat tento servisní záznam?")){cur.log=cur.log.filter(function(r){return String(r.id)!==id});save();detail();history()}};
+// návrat tlačítkem Zpět nesmí přepsat zápis ze zakázky starými daty
+addEventListener("pageshow",function(e){if(e.persisted)location.reload()});
+$("job").onclick=function(){location.href="zakazky.html?boat="+encodeURIComponent(cur.id)};
+$("remind").onclick=function(){
+ var b=cur,d=dues(b).filter(function(x){return x.c}).map(function(x){return "- "+x.t.replace(" – PO TERMÍNU"," (po termínu)")}),btn=this;
+ var t="Dobrý den,\nrádi bychom s vámi domluvili servis lodě "+(b.name||"")+(b.motor?" (motor "+b.motor+")":"")+".\n"+(d.length?"Termíny servisu:\n"+d.join("\n")+"\n":"")+"Ozvěte se prosím, kdy se vám to hodí.\nDěkujeme, VebrMarine";
+ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){btn.textContent="Text zkopírován";setTimeout(function(){btn.textContent="Připomínka majiteli"},1800)}).catch(function(){prompt("Zkopíruj text:",t)});
+};
 $("copy").onclick=function(){
  var b=cur,t=["Loď: "+(b.name||""),"Majitel: "+(b.owner||""),"Motor: "+(b.motor||"")+(b.serial?", S/N "+b.serial:""),""].concat(b.log.slice().sort(function(x,y){return x.date.localeCompare(y.date)}).map(function(r){return cz(r.date)+(r.hours?" ("+r.hours+" h)":"")+" – "+r.type+(r.work?": "+r.work:"")+(r.who?" ["+r.who+"]":"")})).join("\n"),btn=this;
  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){btn.textContent="Zkopírováno";setTimeout(function(){btn.textContent="Kopírovat historii"},1800)}).catch(function(){prompt("Zkopíruj text:",t)});
