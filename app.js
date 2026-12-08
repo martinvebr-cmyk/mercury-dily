@@ -20,6 +20,7 @@ button:active{transform:scale(.98)}
 .vm-index header a[href="diagnostika.html"],.vm-index header a[href="motory.html"],.vm-index header a[href="vrtule.html"]{display:none!important}
 .vm-hero{display:block;width:100%;max-height:260px;object-fit:cover}
 .toast{bottom:90px!important}
+header a.vm-jobs{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));margin:0;font-size:13px;font-weight:700;color:#fff;text-decoration:none;background:#0a66c2;border-radius:9px;padding:7px 11px;line-height:1.3}
 .vm-nav button{width:auto;margin:0;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;border-radius:0;background:none;color:#c2571b;font-weight:700;font-size:11px;font-family:inherit;padding:0;cursor:pointer}
 .vm-back{position:fixed;inset:0;z-index:60;background:rgba(5,13,23,.55);display:flex;align-items:flex-end;justify-content:center}
 .vm-back[hidden]{display:none}
@@ -31,6 +32,7 @@ button:active{transform:scale(.98)}
 .vm-sheet button.vm-x{margin:0;border:0;font-size:16px}
 .vm-sheet p{font-size:12px;color:var(--muted);margin:8px 0 0;white-space:pre-line}
 @media(max-width:420px){.vm-nav a,.vm-nav button{font-size:10px}}
+@media(max-width:420px){.vm-index header .brand small{display:none}}
 @media(max-width:600px){
  .vm-engine table,.vm-engine tbody{display:block}
  .vm-engine thead{display:none}
@@ -81,7 +83,7 @@ var I={
 var L=[["index.html","Díly","dily",["index.html"]],["motory.html","Motory","motory",["motory.html","engine.html"]],["diagnostika.html","Diagnostika","diag",["diagnostika.html"]],["encyklopedie.html","Encyklopedie","enc",["encyklopedie.html"]],["vrtule.html","Vrtule","vrt",["vrtule.html"]]];
 function context(){
  var v=function(i){var e=document.getElementById(i);return e?(e.value||"").trim():""},c=[];
- var names={index:"vyhledávání dílů",motory:"seznam motorů",engine:"výkresy a díly motoru",diagnostika:"diagnostika",encyklopedie:"encyklopedie hodnot",vrtule:"konfigurátor vrtulí"};
+ var names={index:"vyhledávání dílů",motory:"seznam motorů",engine:"výkresy a díly motoru",diagnostika:"diagnostika",zakazky:"zakázkový list",encyklopedie:"encyklopedie hodnot",vrtule:"konfigurátor vrtulí"};
  c.push("Stránka aplikace: "+(names[page.replace(".html","")]||page));
  var m=new URLSearchParams(location.search).get("model");if(m)c.push("Model motoru: "+m);
  if(v("q"))c.push("Hledaný výraz: "+v("q"));
@@ -110,6 +112,7 @@ function init(){
  n.innerHTML='<span class="vm-brand">VebrMarine</span>'+L.map(function(l){return '<a href="'+l[0]+'"'+(l[3].indexOf(page)>=0?' class="on"':'')+'><svg viewBox="0 0 24 24">'+I[l[2]]+'</svg>'+l[1]+'</a>'}).join("")+'<button type="button" class="vm-ask"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Claude</button>';
  document.body.insertBefore(n,document.body.firstChild);
  n.querySelector(".vm-ask").onclick=helper();
+ if(page=="index.html"||page=="motory.html"){var z=document.createElement("a");z.href="zakazky.html";z.textContent="📋 Zakázky";z.className="vm-jobs";var hd=document.querySelector("header");hd.style.position=getComputedStyle(hd).position=="static"?"relative":hd.style.position;hd.appendChild(z)}
  var logo=new Image();logo.alt="logo";logo.onload=function(){n.querySelector(".vm-brand").prepend(logo)};logo.src="logo.png";
  if(page=="index.html"){var h=new Image();h.className="vm-hero";h.alt="";h.onload=function(){var hd=document.querySelector("header");hd.parentNode.insertBefore(h,hd.nextSibling)};h.src="hero.jpg"}
 }
