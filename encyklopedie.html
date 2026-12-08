@@ -8,13 +8,61 @@ textarea{border:1px solid #d5dce6}button{margin-top:8px;width:100%;padding:12px;
 <header><a href="diagnostika.html">←</a><b>📘 Encyklopedie Mercury</b><input id="q" type="search" placeholder="Hledej (tlak, cívka, 150, OptiMax…)"><select id="m"></select></header>
 <main><div class="box warn">Hodnoty jsou z internetových kopií manuálů a bulletinů a <b>nejsou ověřené proti originálu</b>. Před opravou je zkontroluj v manuálu ke konkrétnímu sériovému číslu.</div>
 <div class="box"><b>🤖 Pomocník Claude</b><textarea id="a" rows="3" placeholder="Popiš motor, sériové číslo, závadu a co jsi naměřil…"></textarea><button id="b">Zeptat se Claude</button><small>Otevře Claude s tvým dotazem a hodnotami vybraného modelu. Odešli ho tam.</small></div>
-<div id="list"></div></main>
+<div id="list"></div><div id="all"></div></main>
 <script>
 const S={palivo:"Palivo",zapal:"Zapalování",elektro:"Elektrika",nabij:"Nabíjení",start2:"Startování",mech:"Mechanika"};
 const $=i=>document.getElementById(i),norm=s=>s.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"");
 const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
-const D={modely:{"f35":["2,5/3,5 FourStroke (od s.č. 0R448033)","manuál 90-8M0065421"],"t15":["6/8/9,9/10/15 dvoutakt","manuál 90-827242R02"],"f15":["15 EFI FourStroke","servisní manuál 15 EFI FourStroke"],"f25":["25/30 EFI FourStroke","servisní manuál 25/30 EFI (2016)"],"f40":["40/50/60 EFI FourStroke","manuál 90-899975 (2008); tlak lišty: bulletin 2003-11 (od s.č. 0T409000)"],"f115y":["115 EFI FourStroke (starší, od 2001)","manuál 90-881980R1; bulletin 2003-11 (od s.č. 0T178500)"],"f75":["75/90/115 FourStroke EFI (od s.č. 1B366823)","manuál 90-899185; bulletin 2009-09"],"f21":["75–115 FourStroke 2.1 l","manuál 90-8M0082471 (2014)"],"f150":["150 FourStroke 3.0 l","manuál 90-8M0168224 (2020) a specifikace 150 FourStroke"],"ver":["Verado","bulletin 2009-09; manuál 90-896580 (2004); návod 8M0125708"],"opt90":["OptiMax 2.5 l 115–175 (systém 90 psi)","manuál 90-855347 (cca 1998–2007)"],"opt108":["OptiMax systém 108–109 psi","manuál 200 OptiMax Jet Drive; bulletin 2003-11"],"old":["Starší dvoutakty (CDI/CDM)","manuály 70–115 (1987–1993) a 75–125 (od 1997)"]},
-hodnoty:`f35|zapal|Předstih – volnoběh|3° ± 3° BTDC
+const D={modely:{"m30":["MerCruiser 3.0 l (4 válce)","internetové kopie manuálů MerCruiser"],"m43":["MerCruiser 4.3 l V6","internetové kopie manuálů MerCruiser"],"m45":["MerCruiser 4.5 l V6 (200/250 hp)","mercurymarine.com"],"m57":["MerCruiser 5.7 l / 350 MAG V8","manuály 90-861327 a Inboard 2006 (kopie)"],"m6":["MerCruiser 6.2 l a 8.2 l V8","mercurymarine.com"],"zd":["Z-pohony Alpha / Bravo","prodejní a servisní podklady z internetu"],"v6":["175–225 FourStroke V6 3.4 l","mercurymarine.com"],"v8":["250/300 V8 4.6 l","mercurymarine.com"],"v10":["350–425 V10 5.7 l","mercurymarine.com"],"fm":["Malé FourStroke 8–30 hp (převody a otáčky)","tabulky Mercury"],"f35":["2,5/3,5 FourStroke (od s.č. 0R448033)","manuál 90-8M0065421"],"t15":["6/8/9,9/10/15 dvoutakt","manuál 90-827242R02"],"f15":["15 EFI FourStroke","servisní manuál 15 EFI FourStroke"],"f25":["25/30 EFI FourStroke","servisní manuál 25/30 EFI (2016)"],"f40":["40/50/60 EFI FourStroke","manuál 90-899975 (2008); tlak lišty: bulletin 2003-11 (od s.č. 0T409000)"],"f115y":["115 EFI FourStroke (starší, od 2001)","manuál 90-881980R1; bulletin 2003-11 (od s.č. 0T178500)"],"f75":["75/90/115 FourStroke EFI (od s.č. 1B366823)","manuál 90-899185; bulletin 2009-09"],"f21":["75–115 FourStroke 2.1 l","manuál 90-8M0082471 (2014)"],"f150":["150 FourStroke 3.0 l","manuál 90-8M0168224 (2020) a specifikace 150 FourStroke"],"ver":["Verado","bulletin 2009-09; manuál 90-896580 (2004); návod 8M0125708"],"opt90":["OptiMax 2.5 l 115–175 (systém 90 psi)","manuál 90-855347 (cca 1998–2007)"],"opt108":["OptiMax systém 108–109 psi","manuál 200 OptiMax Jet Drive; bulletin 2003-11"],"old":["Starší dvoutakty (CDI/CDM)","manuály 70–115 (1987–1993) a 75–125 (od 1997)"]},
+hodnoty:`m30|mech|Maximální otáčky (plný plyn)|4400–4800 ot./min (starší 3.0: 4200–4600)
+m30|mech|Volnoběh v neutrálu / omezovač|700 / 4950 ot./min
+m30|zapal|Pořadí zapalování|1-3-4-2
+m30|zapal|Předstih 3.0 TKS|volnoběh 2° ATDC; celkový 25° ± 2° BTDC při 2400–2800 ot./min (jiné verze se liší)
+m30|zapal|Svíčka a mezera|AC MR43LTS / Champion RS12YC / NGK BPR6EFS, 1,14 mm
+m30|mech|Minimální komprese|690 kPa (100 psi)
+m30|mech|Tlak oleje|2000 ot.: 207–414 kPa; volnoběh min. 28 kPa
+m30|mech|Termostat|71 °C
+m43|zapal|Pořadí zapalování|1-6-5-4-3-2
+m45|mech|Maximální otáčky|200 hp: 4400–4800; 250 hp: 4800–5200 ot./min
+m45|nabij|Alternátor|70 A
+m45|mech|Motorový olej|25W-40 synthetic blend, asi 4,3 l (ověř měrkou)
+m45|palivo|Palivo|min. 90 RON, nejvýš E10
+m57|zapal|Pořadí zapalování|1-8-4-3-6-5-7-2
+m57|zapal|Základní předstih|5.7 karburátor: 10° BTDC; 350 MAG MPI: 8° BTDC (postup podle manuálu)
+m57|zapal|Mezera svíčky|1,1 mm
+m57|mech|Maximální otáčky|4400–4800 (některé verze 4600–5000 nebo 4800–5200)
+m57|mech|Volnoběh|600–650 ot./min
+m57|mech|Omezovač podle verze|4950 / 5150 / 5350 ot./min
+m57|mech|Minimální komprese|690 kPa (100 psi)
+m57|mech|Tlak oleje|2000 ot.: 207–483 kPa; volnoběh min. 41 kPa
+m57|palivo|Tlak paliva, karburátor, 1800 ot./min|21–48 kPa (3–7 psi)
+m57|palivo|350 MAG MPI Tournament Ski – elektrické čerpadlo|297 kPa (43 psi)
+m6|mech|Maximální otáčky|6.2 l 350 hp: 5000–5400; 8.2 l 430 hp: 4600–5000; vestavěný 425 hp: 4400–4800
+zd|mech|Alpha One Gen II – obvyklé převody|3.0: 2.00 nebo 1.94; 4.3: 1.81; 5.0: 1.62; 5.7: 1.47 (existují i 1.84 a 2.40)
+zd|mech|Bravo One – příklady převodů|1.65 / 1.50
+zd|mech|Bravo Three|dvě protiběžné vrtule, vybírají se jako sada
+v6|mech|Maximální otáčky (225 hp)|5200–6000 ot./min
+v6|mech|Motorový olej|10W-30, 6,6 l
+v6|nabij|Alternátor|85 A
+v8|mech|Objem, vrtání × zdvih|4572 cm³, 92 × 86 mm
+v8|mech|Maximální otáčky (Verado 250/300)|5200–6000 ot./min
+v8|mech|Převod|1.85 nebo 1.75
+v10|mech|Objem|5719 cm³
+v10|mech|Maximální otáčky|350/400: 5800–6400; 425: 6000–6600 ot./min
+v10|mech|Převod|2.08
+fm|mech|15 hp (1989–2006)|4500–5500 ot./min, 323 cm³, převod 2.00
+fm|mech|15 hp (od 2007)|5000–6000 ot./min, převod 2.15
+fm|mech|20 hp|2009–2013: 5250–6250; od 2014: 5400–6100; převod 2.15
+fm|mech|25 hp (2004–2005)|5500–6000 ot./min, převod 2.42
+fm|mech|25/30 hp (526 cm³) / 8–9,9 s hlubokým spodkem|převod 1.92 / 2.42
+f150|mech|Volnoběh / plný plyn|650 / 5000–5800 ot./min
+f150|mech|Objem, vrtání × zdvih|3,0 l, 101,6 × 92 mm
+f150|mech|Ventilová vůle|sání 0,075 mm; výfuk 0,25 mm
+f150|zapal|Svíčka, mezera, moment|NGK ZFR5F, 0,8 mm, 27 Nm
+f150|mech|Převod / převodový olej|1.92 / pravotočivý 780 ml, levotočivý 545 ml
+f150|mech|Motorový olej s filtrem|6,0 l
+f21|mech|Převod|2.07 (115 CT: 2.38)
+f35|zapal|Předstih – volnoběh|3° ± 3° BTDC
 f35|zapal|Předstih – plný plyn|25° ± 3° BTDC (nenastavuje se, jen kontrola lampou)
 f35|zapal|Svíčka a mezera|NGK DPR6E, 0,8–0,9 mm
 f35|zapal|Sekundár cívky – odpor|2,2 kΩ ± 15 %
@@ -94,6 +142,9 @@ ver|mech|200–275 hp (2004): volnoběh / plný plyn|550 / 5800–6400 ot./min
 ver|elektro|Pojistky řídicí jednotky, cívek, palivových čerpadel|20 A
 f115y|elektro|Čidlo teploty vody – odpor|5 °C: 4,62 kΩ; 100 °C: 0,19 kΩ`.split("\n").map(l=>{const[m,s,n,h]=l.split("|");return{m,s,n,h}}),
 postupy:[
+["mech","Měření komprese",["Motor zahřej, vypni a vyndej všechny svíčky.","Zajisti, aby nemohlo vzniknout zapalování ani vstřik, a otevři škrticí klapku.","Protáčej dobře nabitou baterií stejný počet otáček u každého válce.","Porovnej válce mezi sebou; rozdíl větší než asi 15 % prošetři.","Po kapce oleje do válce: tlak stoupne = kroužky, nestoupne = ventily nebo těsnění."]],
+["mech","MerCruiser: voda v oleji",["Zjisti, zda je olej mléčný nebo hladina stoupá.","Tlakově zkontroluj sběrná potrubí a kolena výfuku, spoje a těsnění.","Zkontroluj, zda motor nebyl přes zimu s vodou (prasklý blok nebo potrubí).","Po opravě vyměň olej a filtr, případně opakovaně."]],
+["mech","MerCruiser Alpha: výměna oběžného kola",["U Alpha je čerpadlo ve spodní části Z-pohonu, u Bravo na motoru.","Sundej spodní díl podle manuálu a čerpadlo otevři.","Měň celou sadu včetně těsnění; chybějící lopatky dohledej v chlazení.","Po montáži ověř řazení a průtok vody."]],
 ["zapal","Jak zkontrolovat předstih stroboskopem",["Zjisti ze sériového čísla a manuálu, zda se předstih nastavuje, nebo ho řídí počítač.","Indukční snímač lampy nasaď na kabel válce č. 1 (horní).","Motor zahřej, loď musí být bezpečně uvázaná nebo motor ve zkušební nádrži. Nikdy netestuj bez vody.","Odečti stupně na setrvačníku proti ukazateli na volnoběh a v předepsaných otáčkách.","Pozor na točící se setrvačník a řemen, žádné volné oblečení.","U počítačem řízených motorů se nic neseřizuje: při odchylce zkontroluj čidla, kódy v CDS a polohu snímače."]],
 ["zapal","Jak změřit cívku (odpor)",["Vypni zapalování a odpoj konektor cívky.","Odečti odpor samotných šňůr multimetru.","Primár měř mezi svorkami primáru, sekundár mezi vývodem na svíčku a druhým vývodem podle manuálu.","Porovnej s hodnotou pro svůj model i s ostatními cívkami. Odpor v pořádku ještě nevylučuje průraz pod zátěží."]],
 ["zapal","Jak změřit špičkové napětí (DVA)",["Použij DVA adaptér nebo multimetr s funkcí peak, obyčejný voltmetr ukáže nesmysl.","Měř se zapojenými konektory, jehlovou sondou zezadu.","Na primáru cívky jsou stovky voltů, nedotýkej se hrotů.","Zapiš hodnoty při protáčení a za chodu a porovnej s manuálem."]],
@@ -112,8 +163,20 @@ function render(){
   if(r.length)h+=`<details class="box"${sel||t.length?" open":""}><summary>${esc(n)} (${r.length})</summary>`+r.map(v=>`<div class="v"><small>${S[v.s]}</small> ${esc(v.n)}<b>${esc(v.h)}</b></div>`).join("")+`<small>Zdroj: ${esc(z)}</small></details>`;
  }
  for(const[s,n,k]of D.postupy)if(hit([S[s],n,...k].join(" ")))h+=`<details class="box"><summary>📏 ${esc(n)}</summary><ol>${k.map(x=>`<li>${esc(x)}</li>`).join("")}</ol><small>Obecná dílenská praxe</small></details>`;
- $("list").innerHTML=h||'<div class="box">Nic nenalezeno.</div>';
+ $("list").innerHTML=h||'<div class="box">V hodnotách nic nenalezeno.</div>';
+ renderAll(t,sel);
 }
+// všechny motory z databáze; přiřazení k hodnotám je záměrně opatrné
+const MAP=[[/3\.4L V6(?!.*(APX|Rac))/,"v6"],[/4\.6L V8(?!.*(APX|Rac))/,"v8"],[/V10(?!.*Rac)/,"v10"],[/2\.6L L6(?!.*Rac)|Verado 6 CYL/,"ver"],[/^(75|80|90|100|115) HP EFI/,"f21"],[/^150 HP EFI( SeaPro| Pro XS)?$/,"f150"],[/^(40|50|60) HP EFI.*4 CYL/,"f40"],[/^(25|30) HP EFI/,"f25"],[/^(15|20) HP +EFI/,"f15"],[/^(2\.5|3\.5) HP Carb/,"f35"],[/3\.0L|3\.0LX|140 +GM 181/,"m30"],[/GM 262|4\.3L|262 MAG/,"m43"],[/4\.5L MPI/,"m45"],[/GM 350|5\.7L C|350 MAG/,"m57"],[/6\.2L|8\.2L/,"m6"],[/ALPHA ONE|BRAVO/,"zd"]];
+let ALL=[];
+const grp=x=>/TABLE OF|Decals|LITERATURE|Gasket|Pump\/|OIL|Oil Filter|BLACKTRAC|Cat\.#/.test(x.name)?null:/Z-pohon|Transom/.test(x.type||"")?"Z-pohony a transomy":/benz/.test(x.type||"")?"Vestavěné motory":"Přívěsné motory";
+const fam=x=>{if(/Transom/i.test(x.type||""))return"";const r=MAP.find(m=>m[0].test(x.name));return r&&(r[1]!="zd"||/Z-pohon/.test(x.type||""))?r[1]:""};
+function renderAll(t,sel){
+ const l=ALL.filter(x=>(!sel||fam(x)==sel)&&t.every(w=>norm(x.name).includes(w)));
+ $("all").innerHTML="<h3>Motory v databázi ("+l.length+")</h3>"+["Přívěsné motory","Vestavěné motory","Z-pohony a transomy"].map(g=>{const r=l.filter(x=>grp(x)==g);return r.length?`<details class="box"${sel||t.length?" open":""}><summary>${g} (${r.length})</summary>`+r.map(x=>{const k=fam(x);return`<div class="v"><a href="engine.html?model=${encodeURIComponent(x.slug)}">${esc(x.name)}</a> <small>díly a výkresy</small>${k?`<br><small><a href="#" data-k="${k}">hodnoty: ${esc(D.modely[k][0])}</a></small>`:""}</div>`}).join("")+"</details>":""}).join("")+'<small>Hodnoty jsou přiřazené podle názvu motoru, ověř je podle sériového čísla. Motory bez odkazu na hodnoty zatím údaje nemají.</small>';
+}
+$("all").onclick=e=>{const a=e.target.closest("[data-k]");if(!a)return;e.preventDefault();$("q").value="";$("m").value=a.dataset.k;render();scrollTo(0,0)};
+Promise.all(["models","models_extra"].map(n=>fetch("engine/"+n+".json").then(r=>r.json()).catch(()=>[]))).then(([a,b])=>{ALL=[...a,...b].filter(grp).sort((a,b)=>a.name.localeCompare(b.name,"cs",{numeric:true}));render()});
 $("b").onclick=()=>{
  const d=$("a").value.trim(),k=$("m").value;
  if(!d){$("a").focus();return;}
