@@ -98,6 +98,7 @@ function ask(btn){
   document.head.appendChild(s)};
 }
 function init(){
+ if(!document.querySelector('link[rel="apple-touch-icon"]')){var ti=document.createElement("link");ti.rel="apple-touch-icon";ti.href="ikona-mercury.png";document.head.appendChild(ti)}
  document.body.classList.add("vm-"+page.replace(".html",""));
  var n=document.createElement("nav");n.className="vm-nav";
  n.innerHTML='<span class="vm-brand">Jacht servis Vebr</span>'+L.map(function(l){return '<a href="'+l[0]+'"'+(l[3].indexOf(page)>=0?' class="on"':'')+'><svg viewBox="0 0 24 24">'+I[l[2]]+'</svg>'+l[1]+'</a>'}).join("")+'<button type="button" class="vm-ask"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Claude</button>';
