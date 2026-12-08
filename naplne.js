@@ -51,7 +51,7 @@ var IN=[
 [/^502/,"1990-1992: 7,6 l; EFI/MPI 1992-2001: 6,6 l"]];
 // řady hodnot z Encyklopedie
 var ENC=[["f35",/^(2\.5|3\.5) HP/],["f46",/^(4|5|6) HP (Carb|Propane)/],["f89",/^(8|9\.9) HP .*209cc/],["f20c",/^20 HP Carb/],["f15",/^15 HP +EFI/],["f25",/^(25|30) HP EFI/],["f40",/^(40|50|60) HP EFI/],["f115y",/^115 HP EFI$/],["f75",/^(75|80|90|100|115) HP EFI/],["f21",/^(75|80|90|100|115) HP EFI/],["f150",/^150 HP EFI/],["ver",/Verado [46] CYL/],["v6",/3\.4L V6/],["v8",/^(250|300) HP 4\.6L/],["v10",/5\.7L V10/],
-["m30",/^(140 |3\.0L)/],["m43",/^4\.3/],["m45",/^4\.5L/],["m57",/^(5\.7|350 MAG)/],["m6",/^(MX )?(6\.2|8\.2)/]];
+["m30",/^(140 |3\.0L)/],["m43",/^4\.3/],["m45",/^4\.5L/],["m57",/^(5\.7|350 MAG)/],["mx62",/^MX 6\.2/],["m6",/^(6\.2|8\.2)/]];
 window.vmFill=function(slug,name){
  var n=String(name).replace(/\s+/g," ").trim(),inb=/^engines-gas/.test(slug),rows=[],enc=[];
  if(/Racing|APX|ROS|\d+R HP/i.test(n))return{rows:rows,enc:enc};
