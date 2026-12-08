@@ -100,7 +100,7 @@ function ask(btn){
 function init(){
  document.body.classList.add("vm-"+page.replace(".html",""));
  var n=document.createElement("nav");n.className="vm-nav";
- n.innerHTML='<span class="vm-brand">VebrMarine</span>'+L.map(function(l){return '<a href="'+l[0]+'"'+(l[3].indexOf(page)>=0?' class="on"':'')+'><svg viewBox="0 0 24 24">'+I[l[2]]+'</svg>'+l[1]+'</a>'}).join("")+'<button type="button" class="vm-ask"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Claude</button>';
+ n.innerHTML='<span class="vm-brand">Jacht servis Vebr</span>'+L.map(function(l){return '<a href="'+l[0]+'"'+(l[3].indexOf(page)>=0?' class="on"':'')+'><svg viewBox="0 0 24 24">'+I[l[2]]+'</svg>'+l[1]+'</a>'}).join("")+'<button type="button" class="vm-ask"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Claude</button>';
  document.body.insertBefore(n,document.body.firstChild);
  ask(n.querySelector(".vm-ask"));
  if(page=="index.html"||page=="motory.html"){var z=document.createElement("div");z.className="vm-work";z.innerHTML='<a href="lode.html">🚤 Lodě</a><a href="servis.html">🔧 Servis</a><a href="zakazky.html">📋 Zakázky</a>';var hd=document.querySelector("header");hd.parentNode.insertBefore(z,hd.nextSibling)}
