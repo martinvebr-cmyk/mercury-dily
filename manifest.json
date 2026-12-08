@@ -7,6 +7,6 @@
   "theme_color": "#0a2540",
   "lang": "cs",
   "icons": [
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "ikona-mercury.png", "sizes": "458x458", "type": "image/png", "purpose": "any" }
   ]
 }
