@@ -103,6 +103,7 @@ function init(){
  n.innerHTML='<span class="vm-brand">Jacht servis Vebr</span>'+L.map(function(l){return '<a href="'+l[0]+'"'+(l[3].indexOf(page)>=0?' class="on"':'')+'><svg viewBox="0 0 24 24">'+I[l[2]]+'</svg>'+l[1]+'</a>'}).join("")+'<button type="button" class="vm-ask"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Claude</button>';
  document.body.insertBefore(n,document.body.firstChild);
  ask(n.querySelector(".vm-ask"));
+ if(page!="lode.html"&&localStorage.getItem("vmSync")){var y=document.createElement("script");y.src="sync.js";document.head.appendChild(y)}
  if(page=="index.html"||page=="motory.html"){var z=document.createElement("div");z.className="vm-work";z.innerHTML='<a href="lode.html">🚤 Lodě</a><a href="servis.html">🔧 Servis</a><a href="zakazky.html">📋 Zakázky</a>';var hd=document.querySelector("header");hd.parentNode.insertBefore(z,hd.nextSibling)}
  var logo=new Image();logo.alt="logo";logo.onload=function(){n.querySelector(".vm-brand").prepend(logo)};logo.src="logo.png";
  if(page=="index.html"){var h=new Image();h.className="vm-hero";h.alt="";h.onload=function(){var hd=document.querySelector("header");hd.parentNode.insertBefore(h,hd.nextSibling)};h.src="hero.jpg"}
