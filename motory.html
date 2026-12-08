@@ -77,6 +77,11 @@ function render(term){
   const res=M.filter(x=>(!term||x._s.includes(term))&&(!y||vmInYear(x.yr,y)));
   meta.innerHTML=`${M.length} modelů Mercury · <b>${M.filter(x=>x.extracted).length} hotových</b><br>${y?"Pro rok "+y+": "+res.length+" motorů (jen s ověřenými roky). ":""}Roky jsou orientační, rozhoduje sériové číslo. Některé modely sdílejí stejný katalog.`;
   let html="";
+  if(!term&&!y)for(const [k,label] of [["vmFav","★ Oblíbené"],["vmRecent","Naposledy otevřené"]]){
+    let a=[];try{a=JSON.parse(localStorage.getItem(k))||[]}catch(e){}
+    const items=[].concat(a).map(s=>M.find(x=>x.slug===s)).filter(Boolean);
+    if(items.length)html+=`<div class="grp open" style="cursor:default"><span>${label}</span><span class="gc">${items.length}</span></div><div class="gbody open">${items.map(rowHtml).join("")}</div>`;
+  }
   for(const g of GROUPS){
     const items=res.filter(x=>x._g===g.key);
     if(!items.length) continue;
@@ -89,6 +94,7 @@ function render(term){
 function toggle(k){ if(open.has(k))open.delete(k); else open.add(k); render(q.value); }
 function esc(s){return (s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
 const ys=document.getElementById("yr");ys.add(new Option("Rok výroby: všechny",""));for(let i=2026;i>=1964;i--)ys.add(new Option("Vyráběno v roce "+i,i));ys.onchange=()=>render(q.value);
+addEventListener("pageshow",e=>{if(e.persisted)render(q.value)});
 let t;q.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>render(q.value),120);});
 </script>
 </body>
