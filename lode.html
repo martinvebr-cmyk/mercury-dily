@@ -20,6 +20,7 @@ button,.btn{margin:8px 6px 0 0;padding:11px 14px;border:0;border-radius:10px;bac
   <label>Typ lodě<input data-k="type"></label><label>Registrační číslo<input data-k="reg"></label>
   <label class="w">Motor<input data-k="motor" list="mlist" placeholder="začni psát a vyber"></label><datalist id="mlist"></datalist>
   <label>Sériové číslo motoru<input data-k="serial" autocomplete="off" autocapitalize="characters"></label><label>Motohodiny teď<input data-k="hours" type="number" inputmode="decimal"></label>
+  <label>2. motor – sériové číslo<input data-k="serial2" autocomplete="off" autocapitalize="characters" placeholder="u dvou motorů"></label><label>2. motor – motohodiny<input data-k="hours2" type="number" inputmode="decimal"></label>
   <label class="w">Poznámka (stání, klíče, zvláštnosti)<textarea data-k="note" rows="2"></textarea></label></div><div id="due"></div><a class="btn sec" id="plan">Servisní plán a díly ▸</a></div>
  <div class="box"><h3>Zapsat servis</h3><div class="g">
   <label>Kdy<input id="rd" type="date"></label><label>Motohodiny<input id="rh" type="number" inputmode="decimal"></label>
@@ -50,8 +51,8 @@ function dues(b){return[due(b,[TYPES[0],TYPES[1]],1,100,"Roční"),due(b,[TYPES[
 var tags=function(b){return dues(b).map(function(d){return '<span class="tag '+d.c+'">'+esc(d.t)+'</span>'}).join(" ")};
 function list(){
  var q=$("find").value.trim().toLowerCase();
- var r=boats.filter(function(b){return!q||[b.name,b.owner,b.phone,b.type,b.reg,b.motor,b.serial].join(" ").toLowerCase().indexOf(q)>=0}).sort(function(x,y){var rank=function(b){return Math.max.apply(null,dues(b).map(function(d){return d.rank}))};return rank(y)-rank(x)||String(x.name||"").localeCompare(String(y.name||""),"cs")});
- $("boats").innerHTML=r.map(function(b){return '<div class="box boat" tabindex="0" data-id="'+esc(b.id)+'"><b>'+esc(b.name||"Bez jména")+'</b>'+(b.owner?" · "+esc(b.owner):"")+'<br>'+esc([b.motor,b.serial&&"S/N "+b.serial,b.hours&&b.hours+" h"].filter(Boolean).join(" · "))+'<br>'+tags(b)+'</div>'}).join("")||'<div class="box"><small>'+(boats.length?"Nic nenalezeno.":"Zatím tu není žádná loď.")+'</small></div>';
+ var r=boats.filter(function(b){return!q||[b.name,b.owner,b.phone,b.type,b.reg,b.motor,b.serial,b.serial2].join(" ").toLowerCase().indexOf(q)>=0}).sort(function(x,y){var rank=function(b){return Math.max.apply(null,dues(b).map(function(d){return d.rank}))};return rank(y)-rank(x)||String(x.name||"").localeCompare(String(y.name||""),"cs")});
+ $("boats").innerHTML=r.map(function(b){return '<div class="box boat" tabindex="0" data-id="'+esc(b.id)+'"><b>'+esc(b.name||"Bez jména")+'</b>'+(b.owner?" · "+esc(b.owner):"")+'<br>'+esc([b.motor,b.serial&&"S/N "+b.serial,b.serial2&&"2. S/N "+b.serial2,b.hours&&b.hours+" h"].filter(Boolean).join(" · "))+'<br>'+tags(b)+'</div>'}).join("")||'<div class="box"><small>'+(boats.length?"Nic nenalezeno.":"Zatím tu není žádná loď.")+'</small></div>';
 }
 function detail(){
  $("due").innerHTML=tags(cur);
@@ -71,7 +72,7 @@ function show(b){
 }
 TYPES.forEach(function(t){$("rt").add(new Option(t,t))});
 $("new").onclick=function(){var b={id:Date.now(),log:[]};boats.push(b);show(b);save()};
-$("back").onclick=function(){if(!["name","owner","phone","type","reg","motor","serial","hours","note"].some(function(k){return cur[k]})&&!cur.log.length&&!vmPhotos.count()){boats.splice(boats.indexOf(cur),1);cur=null;save()}show(null)};
+$("back").onclick=function(){if(!["name","owner","phone","type","reg","motor","serial","hours","serial2","hours2","note"].some(function(k){return cur[k]})&&!cur.log.length&&!vmPhotos.count()){boats.splice(boats.indexOf(cur),1);cur=null;save()}show(null)};
 $("boats").onclick=function(e){var el=e.target.closest("[data-id]");if(el)show(boats.filter(function(b){return String(b.id)===el.dataset.id})[0])};
 $("boats").onkeydown=function(e){if(e.key==="Enter")$("boats").onclick(e)};
 $("find").oninput=list;
@@ -93,7 +94,7 @@ $("remind").onclick=function(){
  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){btn.textContent="Text zkopírován";setTimeout(function(){btn.textContent="Připomínka majiteli"},1800)}).catch(function(){prompt("Zkopíruj text:",t)});
 };
 $("copy").onclick=function(){
- var b=cur,t=["Loď: "+(b.name||""),"Majitel: "+(b.owner||""),"Motor: "+(b.motor||"")+(b.serial?", S/N "+b.serial:""),""].concat(b.log.slice().sort(function(x,y){return x.date.localeCompare(y.date)}).map(function(r){return cz(r.date)+(r.hours?" ("+r.hours+" h)":"")+" – "+r.type+(r.work?": "+r.work:"")+(r.who?" ["+r.who+"]":"")})).join("\n"),btn=this;
+ var b=cur,t=["Loď: "+(b.name||""),"Majitel: "+(b.owner||""),"Motor: "+(b.motor||"")+(b.serial?", S/N "+b.serial:"")+(b.serial2?", 2. motor S/N "+b.serial2:""),""].concat(b.log.slice().sort(function(x,y){return x.date.localeCompare(y.date)}).map(function(r){return cz(r.date)+(r.hours?" ("+r.hours+" h)":"")+" – "+r.type+(r.work?": "+r.work:"")+(r.who?" ["+r.who+"]":"")})).join("\n"),btn=this;
  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){btn.textContent="Zkopírováno";setTimeout(function(){btn.textContent="Kopírovat historii"},1800)}).catch(function(){prompt("Zkopíruj text:",t)});
 };
 $("del").onclick=function(){if(confirm("Opravdu smazat loď i s historií a fotkami? Nejde vrátit.")){vmPhotos.removeBoat(cur.id);boats.splice(boats.indexOf(cur),1);cur=null;save();show(null)}};
