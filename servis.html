@@ -27,10 +27,19 @@ in:[["Každé 2 měsíce nebo 50 hodin",[["Namazat hřídel vrtule a dotáhnout 
 ["Ročně nebo po 100 hodinách",[["Vyměnit motorový olej a filtr","olej"],["Vyměnit olej v Z-pohonu"],["Vyměnit palivový filtr s odlučovačem vody","palivo"],["Zkontrolovat řemen","remen"],["Hladina a koncentrace chladicí kapaliny (uzavřený okruh)"],["Vyčistit odvětrání skříně, IAC a lapač plamene"],["Namazat spojku motoru a drážky hřídele vrtule"],["Dotáhnout spojení gimbal ringu a matici vrtule"],["Impeller (Alpha: v pohonu)","impeller"],["Manžety zkontrolovat, měnit asi po 3–5 letech","manzety"],["Baterie, kontakty, opravit lak"]]],
 ["3 roky nebo 300 hodin",[["Zkontrolovat souosost motoru a pohonu"],["Vyměnit PCV ventil","pcv"],["Zkontrolovat svíčky a kabely","svicky"],["Zkontrolovat termostat","termostat"]]],
 ["5 let nebo 500 hodin",[["Úkony podle návodu k motoru"]]]]};
-var CAT={olej:/^(OIL )?FILTER[\s-]+Oil\b|^OIL FILTER( KIT)?\b/i,palivo:/^(FUEL FILTER|FILTER[\s\/]*(Hose )?Fuel|FILTER KIT\s+Fuel|FILTER\/HOSE Fuel)/i,svicky:/^SPARK PLUG(?!.*(Wire|Boot|Cap|Lead))/i,anody:/^ANODE( KIT)?\b/i,termostat:/^THERMOSTAT(?!.*(COVER|HOUSING GASKET|Dump))(?! HOUSING)/i,remen:/^(V )?BELT\b|^DRIVE BELT/i,impeller:/^IMPELLER|^REPAIR KIT\s+(Water Pump|Impeller)|^WATER PUMP( REPAIR)? KIT/i,tesneni:/^SEAL KIT\s+Gear/i,manzety:/^BELLOWS/i,pcv:/^(VALVE PCV|PCV)/i};
+var CAT={olej:/^(OIL )?FILTER( ASSEMBLY| ELEMENT)?[\s-]+Oil\b|^OIL FILTER(?!\s*(ADAPT|BRACKET|BASE|COVER|HOUSING|CAP|HOSE|LINE|SCREW|GASKET))\b/i,palivo:/^(FUEL FILTER(?!\s*(ADAPT|BRACKET|BASE|COVER|HOUSING|CAP|HEAD|SCREW|GASKET))|FILTER( ASSEMBLY| ELEMENT)?[\s\/]*(Hose )?Fuel|FILTER KIT\s+Fuel|FILTER\/HOSE Fuel)/i,svicky:/^SPARK PLUG(?!.*(Wire|Boot|Cap|Lead))/i,anody:/^ANODE( KIT)?\b/i,termostat:/^THERMOSTAT(?!\s+Oil)(?!.*(COVER|HOUSING GASKET|Dump))(?! HOUSING)/i,remen:/^(V )?BELT\b(?!\s*(TENSIONER|Timing|Oil Pump))|^DRIVE BELT/i,impeller:/^IMPELLER(?!\s*HOUSING)|^REPAIR KIT\s+(Water Pump|Impeller)|^WATER PUMP( REPAIR)? KIT/i,tesneni:/^SEAL KIT\s+Gear/i,manzety:/^BELLOWS/i,pcv:/^(VALVE PCV|PCV)/i};
 // sady uvedené jen v poznámkách katalogu
 var NOTE=[["impeller",/\b([0-9A-Z]{6,12}) +((?:COMPLETE )?WATER PUMP REPAIR KIT|REPAIR KIT +Water Pump(?: Impeller|-Upper)?)/gi],["tesneni",/\b([0-9A-Z]{6,12}) +(SEAL KIT +Gear Housing|GEARCASE SEAL KIT)/gi]];
 var LAB={olej:"Olejový filtr",palivo:"Palivové filtry",svicky:"Zapalovací svíčky",impeller:"Impeller a sady vodního čerpadla",anody:"Anody",termostat:"Termostat",remen:"Řemen",tesneni:"Těsnicí sada převodovky",manzety:"Manžety",pcv:"PCV ventil"};
+// proč díl v katalogu motoru nemusí být
+var MISS={ob:{olej:"V katalogu motoru olejový filtr není, některé malé motory ho nemají."},in:{impeller:"V katalogu motoru není. U pohonu Alpha je v Z-pohonu, vyber ho nahoře.",anody:"Vyber nahoře Z-pohon a transom.",manzety:"Vyber nahoře transom."}};
+// upřesnění podle řady motoru
+function family(n){
+ if(/Racing|APX|ROS/i.test(n))return "Závodní motory mají vlastní servisní plán, řiď se jejich návodem.";
+ if(/3\.4L V6|4\.6L V8/i.test(n))return "Řada V6/V8: po 300 hodinách nebo 3 letech svíčky (NGK LKAR7C-9, mezera 0,9 mm) a řemen alternátoru.";
+ if(/Verado [46] CYL/i.test(n))return "Řada Verado: řemen příslušenství zkontrolovat ročně nebo po 100 hodinách.";
+ return "";
+}
 var $=function(i){return document.getElementById(i)},esc=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
 var ALL=[],PRICE={},FOUND={},run=0;
 var get=function(u){return fetch(u).then(function(r){return r.json()})};
@@ -41,9 +50,9 @@ function collect(slug,out){
   d.sheets.forEach(function(s){
    if(/tool/i.test(s.title)||(!jet&&/jet pump/i.test(s.title)))return;
    s.parts.forEach(function(p){
-    var t=p.desc||"",head=t.split(/ - \d{4} | PART NOTES| \d+ NSS /)[0].trim();
+    var t=p.desc||"",head=t.split(/ --? ?\d{4} | PART NOTES| \d+ NSS | NS \d{4} /)[0].trim();
     function add(k,num,name){if(!num||num==="NSS"||(k==="remen"&&/valve|camshaft|timing/i.test(s.title)))return;out[k]=out[k]||{};if(!out[k][num])out[k][num]={name:name,sheet:s.title}}
-    Object.keys(CAT).forEach(function(k){if(CAT[k].test(head)||(k==="palivo"&&/^FILTER$/i.test(head)&&/fuel/i.test(s.title)))add(k,p.num,head)});
+    Object.keys(CAT).forEach(function(k){if(CAT[k].test(head)||(k==="palivo"&&/^FILTER$/i.test(head)&&/fuel|carburet/i.test(s.title)))add(k,p.num,head)});
     NOTE.forEach(function(n){var m,re=new RegExp(n[1].source,"gi");while((m=re.exec(t)))if(/\d{4}/.test(m[1]))add(n[0],m[1],m[2])});
    });
   });
@@ -56,11 +65,12 @@ function plan(){
  Promise.all([collect(slug,out),collect(drv,out),collect(tra,out)]).then(function(){
   if(my!==run)return;FOUND=out;
   var m=ALL.filter(function(x){return x.slug===slug})[0],rows=Object.keys(LAB).filter(function(k){return out[k]}).map(function(k){return '<div class="s"><b>'+LAB[k]+'</b><br>'+Object.keys(out[k]).map(function(c){return "<code>"+esc(c)+"</code>"}).join("")+"</div>"}).join("");
-  $("sum").innerHTML=rows?'<div class="box"><h3>Čísla dílů – '+esc(m?m.name:"vybraný pohon")+'</h3>'+rows+'<small>Více čísel u položky = varianty podle sériového čísla nebo náhrady. Podrobnosti a cena jsou níže u úkonu.</small></div>':"";
+  var fam=m&&typ==="ob"?family(m.name):"";
+  $("sum").innerHTML=(fam?'<div class="box warn">'+esc(fam)+'</div>':"")+(rows?'<div class="box"><h3>Čísla dílů – '+esc(m?m.name:"vybraný pohon")+'</h3>'+rows+'<small>Více čísel u položky = varianty podle sériového čísla nebo náhrady. Podrobnosti a cena jsou níže u úkonu.</small></div>':"");
   $("plan").innerHTML=PLAN[typ].map(function(g){return '<div class="box"><h3>'+g[0]+'</h3>'+g[1].map(function(t){
    var list=t[1]&&out[t[1]],keys=list?Object.keys(list):[],h='<div class="t">'+esc(t[0]);
    if(keys.length)h+='<details><summary>Díly ('+keys.length+')</summary>'+keys.map(function(c){var x=PRICE[c];return '<div class="p"><div>'+esc(list[c].name)+'<br><small>'+esc(c)+' · '+(x&&x.p!=null?x.p.toLocaleString("cs-CZ")+" Kč":"na dotaz")+' · '+esc(list[c].sheet)+'</small></div><button data-c="'+esc(c)+'" data-k="'+t[1]+'">+ košík</button></div>'}).join("")+'</details>';
-   else if(t[1]&&slug)h+='<br><small>Díl jsem v katalogu nenašel, projdi výkresy.</small>';
+   else if(t[1]&&slug)h+='<br><small>'+(MISS[typ][t[1]]||"Díl jsem v katalogu nenašel, projdi výkresy.")+'</small>';
    return h+'</div>'}).join("")+'</div>'}).join("");
  });
 }
