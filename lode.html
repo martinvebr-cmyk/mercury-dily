@@ -1,0 +1,102 @@
+<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><title>Evidence lodí — Mercury Díly</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f4f6f9;color:#0a2540}
+header{background:#0a2540;color:#fff;padding:14px 16px}header a{color:#fff;text-decoration:none;font-size:20px;margin-right:8px}
+main{max-width:760px;margin:0 auto;padding:0 12px 40px}.box{background:#fff;border-radius:12px;padding:12px 14px;margin:10px 0;font-size:14px;line-height:1.5}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.w{grid-column:1/-1}label{font-size:12px;color:#67748a;display:block}
+input,select,textarea{width:100%;padding:10px;border:1px solid #d5dce6;border-radius:9px;font-size:16px;background:#fff;color:#0a2540;font-family:inherit}
+button,.btn{margin:8px 6px 0 0;padding:11px 14px;border:0;border-radius:10px;background:#0a66c2;color:#fff;font-weight:700;font-size:14px;cursor:pointer;display:inline-block;text-decoration:none}
+.sec{background:#e9eef5!important;color:#0a2540!important}.del{background:#fbe9e7!important;color:#b3261e!important}
+.boat{cursor:pointer}small{color:#67748a}h3{margin:4px 0 8px;font-size:15px}.r{border-top:1px solid #eef2f7;padding:8px 0}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;margin-top:5px;background:#e9eef5}.bad{background:#fbe9e7;color:#b3261e}.soon{background:#fff0d6;color:#8a5300}.ok{background:#e5f4ea;color:#0a7d3c}.warn{background:#fff6e5;border:1px solid #f0d79a}</style>
+<script src="app.js" defer></script></head><body>
+<header><a href="index.html">←</a><b>🚤 Evidence lodí</b></header><main>
+<div id="listview"><button id="new">+ Nová loď</button>
+ <div class="box"><input id="find" type="search" placeholder="Jméno lodě, majitel, sériové číslo…" aria-label="Hledat loď"></div><div id="boats"></div>
+ <div class="box warn"><small>Údaje jsou uložené jen v tomto zařízení a na internet se neposílají. Mezi telefonem a notebookem je přeneseš zálohou. Pravidelně zálohuj.</small><br><button class="sec" id="exp">Uložit zálohu</button><label class="btn sec">Načíst zálohu<input id="imp" type="file" accept=".json,application/json" hidden></label></div></div>
+<div id="boatview" hidden><button class="sec" id="back">← Seznam lodí</button>
+ <div class="box"><h3>Loď a motor</h3><div class="g">
+  <label class="w">Jméno lodě<input data-k="name"></label><label>Majitel<input data-k="owner" autocomplete="off"></label><label>Telefon<input data-k="phone" type="tel" autocomplete="off"></label>
+  <label>Typ lodě<input data-k="type"></label><label>Registrační číslo<input data-k="reg"></label>
+  <label class="w">Motor<input data-k="motor" list="mlist" placeholder="začni psát a vyber"></label><datalist id="mlist"></datalist>
+  <label>Sériové číslo motoru<input data-k="serial" autocomplete="off" autocapitalize="characters"></label><label>Motohodiny teď<input data-k="hours" type="number" inputmode="decimal"></label>
+  <label class="w">Poznámka (stání, klíče, zvláštnosti)<textarea data-k="note" rows="2"></textarea></label></div><div id="due"></div><a class="btn sec" id="plan">Servisní plán a díly ▸</a></div>
+ <div class="box"><h3>Zapsat servis</h3><div class="g">
+  <label>Kdy<input id="rd" type="date"></label><label>Motohodiny<input id="rh" type="number" inputmode="decimal"></label>
+  <label class="w">Druh<select id="rt"></select></label><label class="w">Co se udělalo, jaké díly<textarea id="rw" rows="3"></textarea></label><label class="w">Kdo to dělal<input id="rp"></label></div><button id="add">Uložit servis</button><div id="msg" role="status"></div></div>
+ <div class="box"><h3>Historie servisu</h3><div id="hist"></div></div>
+ <button class="sec" id="copy">Kopírovat historii</button><button class="del" id="del">Smazat loď</button></div>
+</main>
+<script>
+var KEY="vmBoats",TYPES=["Roční servis / 100 h","Velký servis 3 roky / 300 h","Zazimování","Odzimování","Oprava","Jiné"];
+var $=function(i){return document.getElementById(i)},esc=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+var boats=[],cur=null,MODELS=[];
+try{var a=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(a))boats=a}catch(e){}
+function save(){if(cur)cur.upd=Date.now();try{localStorage.setItem(KEY,JSON.stringify(boats))}catch(e){alert("Nepodařilo se uložit. Zkontroluj, že prohlížeč není v anonymním režimu.")}}
+var iso=function(d){return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)},cz=function(d){return d?d.split("-").reverse().join(". "):""};
+// termín dalšího servisu: za rok / 100 h, velký za 3 roky / 300 h (velký platí i jako roční)
+function due(b,types,years,hrs,label){
+ var r=(b.log||[]).filter(function(x){return types.indexOf(x.type)>=0&&x.date}).sort(function(x,y){return y.date.localeCompare(x.date)})[0];
+ if(!r)return{c:"",rank:1,t:label+": zatím bez záznamu"};
+ var d=new Date(r.date+"T12:00");d.setFullYear(d.getFullYear()+years);
+ var days=Math.round((d-new Date())/864e5),has=r.hours!==""&&r.hours!=null,at=has?+r.hours+hrs:null,left=has&&b.hours?at-b.hours:null;
+ var c=days<0||(left!==null&&left<=0)?"bad":days<=45||(left!==null&&left<=10)?"soon":"ok";
+ return{c:c,rank:c==="bad"?3:c==="soon"?2:0,t:label+": do "+cz(iso(d))+(at!==null?" nebo "+at+" h":"")+(c==="bad"?" – PO TERMÍNU":"")};
+}
+function dues(b){return[due(b,[TYPES[0],TYPES[1]],1,100,"Roční"),due(b,[TYPES[1]],3,300,"Velký")]}
+var tags=function(b){return dues(b).map(function(d){return '<span class="tag '+d.c+'">'+esc(d.t)+'</span>'}).join(" ")};
+function list(){
+ var q=$("find").value.trim().toLowerCase();
+ var r=boats.filter(function(b){return!q||[b.name,b.owner,b.phone,b.type,b.reg,b.motor,b.serial].join(" ").toLowerCase().indexOf(q)>=0}).sort(function(x,y){var rank=function(b){return Math.max.apply(null,dues(b).map(function(d){return d.rank}))};return rank(y)-rank(x)||String(x.name||"").localeCompare(String(y.name||""),"cs")});
+ $("boats").innerHTML=r.map(function(b){return '<div class="box boat" tabindex="0" data-id="'+esc(b.id)+'"><b>'+esc(b.name||"Bez jména")+'</b>'+(b.owner?" · "+esc(b.owner):"")+'<br>'+esc([b.motor,b.serial&&"S/N "+b.serial,b.hours&&b.hours+" h"].filter(Boolean).join(" · "))+'<br>'+tags(b)+'</div>'}).join("")||'<div class="box"><small>'+(boats.length?"Nic nenalezeno.":"Zatím tu není žádná loď.")+'</small></div>';
+}
+function detail(){
+ $("due").innerHTML=tags(cur);
+ var m=MODELS.filter(function(x){return x.name===cur.motor})[0];
+ $("plan").href="servis.html"+(m?"?model="+encodeURIComponent(m.slug):"");
+}
+function history(){
+ $("hist").innerHTML=cur.log.slice().sort(function(x,y){return String(y.date).localeCompare(String(x.date))}).map(function(r){return '<div class="r"><b>'+esc(cz(r.date))+'</b> · '+esc(r.type)+(r.hours?" · "+esc(r.hours)+" h":"")+'<br>'+esc(r.work).replace(/\n/g,"<br>")+(r.who?'<br><small>Provedl: '+esc(r.who)+'</small>':"")+'<br><button class="del" data-r="'+esc(r.id)+'">Smazat záznam</button></div>'}).join("")||"<small>Zatím žádný záznam.</small>";
+}
+function show(b){
+ cur=b;$("listview").hidden=!!b;$("boatview").hidden=!b;$("msg").textContent="";
+ if(!b){list();return}
+ b.log=b.log||[];
+ document.querySelectorAll("[data-k]").forEach(function(e){e.value=b[e.dataset.k]||""});
+ $("rd").value=iso(new Date());$("rh").value=b.hours||"";$("rw").value="";$("rt").selectedIndex=0;detail();history();scrollTo(0,0);
+}
+TYPES.forEach(function(t){$("rt").add(new Option(t,t))});
+$("new").onclick=function(){var b={id:Date.now(),log:[]};boats.push(b);show(b);save()};
+$("back").onclick=function(){if(!["name","owner","phone","type","reg","motor","serial","hours","note"].some(function(k){return cur[k]})&&!cur.log.length){boats.splice(boats.indexOf(cur),1);cur=null;save()}show(null)};
+$("boats").onclick=function(e){var el=e.target.closest("[data-id]");if(el)show(boats.filter(function(b){return String(b.id)===el.dataset.id})[0])};
+$("boats").onkeydown=function(e){if(e.key==="Enter")$("boats").onclick(e)};
+$("find").oninput=list;
+document.querySelectorAll("[data-k]").forEach(function(el){el.oninput=el.onchange=function(){cur[el.dataset.k]=el.value;save();detail()}});
+$("add").onclick=function(){
+ var d=$("rd").value,w=$("rw").value.trim();
+ if(!d){$("msg").textContent="Vyplň datum.";return}
+ cur.log.push({id:Date.now(),date:d,hours:$("rh").value,type:$("rt").value,work:w,who:$("rp").value.trim()});
+ var h=$("rh").value;if(h&&+h>(+cur.hours||0)){cur.hours=h;document.querySelector("[data-k=hours]").value=h}
+ save();$("rw").value="";$("msg").textContent="Servis zapsán.";detail();history();
+};
+$("hist").onclick=function(e){var id=e.target.dataset.r;if(id&&confirm("Smazat tento servisní záznam?")){cur.log=cur.log.filter(function(r){return String(r.id)!==id});save();detail();history()}};
+$("copy").onclick=function(){
+ var b=cur,t=["Loď: "+(b.name||""),"Majitel: "+(b.owner||""),"Motor: "+(b.motor||"")+(b.serial?", S/N "+b.serial:""),""].concat(b.log.slice().sort(function(x,y){return x.date.localeCompare(y.date)}).map(function(r){return cz(r.date)+(r.hours?" ("+r.hours+" h)":"")+" – "+r.type+(r.work?": "+r.work:"")+(r.who?" ["+r.who+"]":"")})).join("\n"),btn=this;
+ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){btn.textContent="Zkopírováno";setTimeout(function(){btn.textContent="Kopírovat historii"},1800)}).catch(function(){prompt("Zkopíruj text:",t)});
+};
+$("del").onclick=function(){if(confirm("Opravdu smazat loď i s historií? Nejde vrátit.")){boats.splice(boats.indexOf(cur),1);cur=null;save();show(null)}};
+$("exp").onclick=function(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(boats,null,1)],{type:"application/json"}));a.download="lode-zaloha-"+iso(new Date())+".json";document.body.appendChild(a);a.click();a.remove()};
+// sloučení zálohy: záznamy se spojí, údaje o lodi se vezmou z novější verze
+$("imp").onchange=function(){
+ var f=this.files[0],i=this;if(!f)return;
+ f.text().then(function(t){var d=JSON.parse(t);if(!Array.isArray(d))throw 0;var n=0,u=0;
+  d.forEach(function(b){if(!b||!b.id)return;b.log=Array.isArray(b.log)?b.log:[];
+   var k=boats.findIndex(function(x){return x.id===b.id});
+   if(k<0){boats.push(b);n++;return}
+   var old=boats[k],log=(old.log||[]).slice();b.log.forEach(function(r){if(!log.some(function(x){return x.id===r.id}))log.push(r)});
+   boats[k]=(b.upd||0)>(old.upd||0)?b:old;boats[k].log=log;u++});
+  save();list();alert("Nových lodí: "+n+", sloučených: "+u+".")}).catch(function(){alert("Tohle není záloha lodí.")}).then(function(){i.value=""});
+};
+Promise.all(["models","models_extra"].map(function(n){return fetch("engine/"+n+".json").then(function(r){return r.json()}).catch(function(){return[]})})).then(function(a){MODELS=a[0].concat(a[1]);$("mlist").innerHTML=MODELS.map(function(m){return '<option value="'+esc(m.name)+'">'}).join("");if(cur)detail()});
+list();
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script></body></html>
