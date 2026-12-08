@@ -57,6 +57,7 @@
 <header>
   <a class="back" href="motory.html" title="Zpět">←</a>
   <div class="brand"><span id="mname">Motor</span><small>Mercury Díly · Vebr Marine</small></div>
+  <button class="cartbtn" id="fav" style="margin-right:6px" title="Oblíbený motor">☆</button>
   <button class="cartbtn" onclick="openCart()">🛒 Košík (<span id="cnt">0</span>)</button>
 </header>
 <div class="sheets" id="sheets"></div>
@@ -76,7 +77,8 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const slug=new URLSearchParams(location.search).get("model")||"2-hp-1-cyl-75-cc";
+const slug=new URLSearchParams(location.search).get("model")||"";
+if(!slug)location.replace("motory.html");
 const base="engine/"+slug+"/";
 let M=null, cur=0, PRICE={};   // PRICE: kód -> RRP (100% ceník)
 let CART=JSON.parse(localStorage.getItem("mercuryCart")||"[]");
@@ -89,10 +91,18 @@ fetch("data.json?v=8").then(r=>r.json()).then(d=>{d.forEach(x=>PRICE[x.c]=x.p);}
 let ALT={};
 fetch("engine/recmar_alt.json?v=8").then(r=>r.json()).then(d=>{ALT=d; if(M)show(cur);}).catch(()=>{});
 
+// oblíbené a naposledy otevřené motory (jen v tomto zařízení)
+const lsGet=k=>{try{const a=JSON.parse(localStorage.getItem(k));return Array.isArray(a)?a:[]}catch(e){return[]}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const favBtn=document.getElementById("fav");
+const favShow=()=>{favBtn.textContent=lsGet("vmFav").includes(slug)?"★":"☆"};
+favBtn.onclick=()=>{const a=lsGet("vmFav");lsSet("vmFav",a.includes(slug)?a.filter(s=>s!==slug):[slug,...a]);favShow()};
+favShow();
 function slugIsV12(){return location.search.includes("600-hp-7-6l-v12-verado");}
 fetch(base+"model.json").then(r=>r.json()).then(d=>{
   M=d; document.getElementById("mname").textContent=d.model;
   const vy=vmYears(new URLSearchParams(location.search).get("model")||"",d.model);if(vy)document.querySelector("#mname+small").textContent="Výroba: "+vy;
+  lsSet("vmRecent",[slug,...lsGet("vmRecent").filter(s=>s!==slug)].slice(0,5));
   if(slugIsV12()){const w=document.createElement("div");w.style.cssText="background:#fff6e5;border-bottom:1px solid #f0d79a;padding:10px 14px;font-size:13px";w.textContent="Pozor: k motoru V12 patří jen asi prvních 58 výkresů. Další jsou v datech přimíchané z jiných motorů (elektrické, starší dvoutakty) – neobjednávej z nich díly pro V12.";document.getElementById("sheets").before(w);}
   document.getElementById("sheets").innerHTML=d.sheets.map((s,i)=>
     `<button class="chip${i==0?' on':''}" onclick="show(${i})">${esc(s.title)}</button>`).join("");
