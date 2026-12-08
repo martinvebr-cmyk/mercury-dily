@@ -7,6 +7,8 @@
   "theme_color": "#0a2540",
   "lang": "cs",
   "icons": [
-    { "src": "ikona-mercury.png", "sizes": "458x458", "type": "image/png", "purpose": "any" }
+    { "src": "ikona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "ikona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "ikona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
