@@ -8,11 +8,12 @@ button,.btn{margin:8px 6px 0 0;padding:11px 14px;border:0;border-radius:10px;bac
 .sec{background:#e9eef5!important;color:#0a2540!important}.del{background:#fbe9e7!important;color:#b3261e!important}
 .boat{cursor:pointer}small{color:#67748a}h3{margin:4px 0 8px;font-size:15px}.r{border-top:1px solid #eef2f7;padding:8px 0}
 .tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;margin-top:5px;background:#e9eef5}.bad{background:#fbe9e7;color:#b3261e}.soon{background:#fff0d6;color:#8a5300}.ok{background:#e5f4ea;color:#0a7d3c}.warn{background:#fff6e5;border:1px solid #f0d79a}</style>
+<style>#pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:8px}#pgrid .ph{display:block;align-self:start;padding:0;margin:0;background:none;color:inherit;text-align:left;min-width:0;white-space:normal}#pgrid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;display:block}#pgrid small{display:block;font-weight:400;overflow:hidden}.pbig{position:fixed;inset:0;z-index:70;background:#050d17;display:flex;flex-direction:column;gap:8px;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}.pbig img{flex:1;min-height:0;object-fit:contain;width:100%}.pbig input{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:9px;border:0}</style>
 <script src="app.js" defer></script></head><body>
 <header><a href="index.html">←</a><b>🚤 Evidence lodí</b></header><main>
 <div id="listview"><button id="new">+ Nová loď</button>
  <div class="box"><input id="find" type="search" placeholder="Jméno lodě, majitel, sériové číslo…" aria-label="Hledat loď"></div><div id="boats"></div>
- <div class="box warn"><small>Údaje jsou uložené jen v tomto zařízení a na internet se neposílají. Mezi telefonem a notebookem je přeneseš zálohou. Pravidelně zálohuj.</small><br><button class="sec" id="exp">Uložit zálohu</button><label class="btn sec">Načíst zálohu<input id="imp" type="file" accept=".json,application/json" hidden></label></div></div>
+ <div class="box warn"><small>Údaje i fotky jsou uložené jen v tomto zařízení a na internet se neposílají. Mezi telefonem a notebookem je přeneseš zálohou. Pravidelně zálohuj.</small><br><button class="sec" id="exp">Uložit zálohu</button><label class="btn sec">Načíst zálohu<input id="imp" type="file" accept=".json,application/json" hidden></label></div></div>
 <div id="boatview" hidden><button class="sec" id="back">← Seznam lodí</button>
  <div class="box"><h3>Loď a motor</h3><div class="g">
   <label class="w">Jméno lodě<input data-k="name"></label><label>Majitel<input data-k="owner" autocomplete="off"></label><label>Telefon<input data-k="phone" type="tel" autocomplete="off"></label>
@@ -23,10 +24,12 @@ button,.btn{margin:8px 6px 0 0;padding:11px 14px;border:0;border-radius:10px;bac
  <div class="box"><h3>Zapsat servis</h3><div class="g">
   <label>Kdy<input id="rd" type="date"></label><label>Motohodiny<input id="rh" type="number" inputmode="decimal"></label>
   <label class="w">Druh<select id="rt"></select></label><label class="w">Co se udělalo, jaké díly<textarea id="rw" rows="3"></textarea></label><label class="w">Kdo to dělal<input id="rp"></label></div><button id="add">Uložit servis</button><div id="msg" role="status"></div></div>
+ <div class="box"><h3>Fotografie</h3><label class="btn">📷 Vyfotit<input id="pcam" type="file" accept="image/*" capture="environment" hidden></label><label class="btn sec">Z galerie<input id="pgal" type="file" accept="image/*" multiple hidden></label><div id="pmsg" role="status"></div><div id="pgrid"></div></div>
  <div class="box"><h3>Historie servisu</h3><div id="hist"></div></div>
  <button id="job">+ Zakázka pro tuto loď</button><button class="sec" id="remind">Připomínka majiteli</button>
  <button class="sec" id="copy">Kopírovat historii</button><button class="del" id="del">Smazat loď</button></div>
 </main>
+<script src="fotky.js"></script>
 <script>
 var KEY="vmBoats",TYPES=["Roční servis / 100 h","Velký servis 3 roky / 300 h","Zazimování","Odzimování","Oprava","Jiné","Záběhový servis 20 h"];
 var $=function(i){return document.getElementById(i)},esc=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
@@ -63,11 +66,12 @@ function show(b){
  if(!b){list();return}
  b.log=b.log||[];
  document.querySelectorAll("[data-k]").forEach(function(e){e.value=b[e.dataset.k]||""});
+ vmPhotos.show(b.id);
  $("rd").value=iso(new Date());$("rh").value=b.hours||"";$("rw").value="";$("rt").selectedIndex=0;detail();history();scrollTo(0,0);
 }
 TYPES.forEach(function(t){$("rt").add(new Option(t,t))});
 $("new").onclick=function(){var b={id:Date.now(),log:[]};boats.push(b);show(b);save()};
-$("back").onclick=function(){if(!["name","owner","phone","type","reg","motor","serial","hours","note"].some(function(k){return cur[k]})&&!cur.log.length){boats.splice(boats.indexOf(cur),1);cur=null;save()}show(null)};
+$("back").onclick=function(){if(!["name","owner","phone","type","reg","motor","serial","hours","note"].some(function(k){return cur[k]})&&!cur.log.length&&!vmPhotos.count()){boats.splice(boats.indexOf(cur),1);cur=null;save()}show(null)};
 $("boats").onclick=function(e){var el=e.target.closest("[data-id]");if(el)show(boats.filter(function(b){return String(b.id)===el.dataset.id})[0])};
 $("boats").onkeydown=function(e){if(e.key==="Enter")$("boats").onclick(e)};
 $("find").oninput=list;
@@ -92,18 +96,19 @@ $("copy").onclick=function(){
  var b=cur,t=["Loď: "+(b.name||""),"Majitel: "+(b.owner||""),"Motor: "+(b.motor||"")+(b.serial?", S/N "+b.serial:""),""].concat(b.log.slice().sort(function(x,y){return x.date.localeCompare(y.date)}).map(function(r){return cz(r.date)+(r.hours?" ("+r.hours+" h)":"")+" – "+r.type+(r.work?": "+r.work:"")+(r.who?" ["+r.who+"]":"")})).join("\n"),btn=this;
  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){btn.textContent="Zkopírováno";setTimeout(function(){btn.textContent="Kopírovat historii"},1800)}).catch(function(){prompt("Zkopíruj text:",t)});
 };
-$("del").onclick=function(){if(confirm("Opravdu smazat loď i s historií? Nejde vrátit.")){boats.splice(boats.indexOf(cur),1);cur=null;save();show(null)}};
-$("exp").onclick=function(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(boats,null,1)],{type:"application/json"}));a.download="lode-zaloha-"+iso(new Date())+".json";document.body.appendChild(a);a.click();a.remove()};
+$("del").onclick=function(){if(confirm("Opravdu smazat loď i s historií a fotkami? Nejde vrátit.")){vmPhotos.removeBoat(cur.id);boats.splice(boats.indexOf(cur),1);cur=null;save();show(null)}};
+$("exp").onclick=function(){vmPhotos.all().then(function(ph){var out=boats.map(function(b){var c=Object.assign({},b),p=ph.filter(function(x){return x.boat===b.id});if(p.length)c.photos=p;return c});
+ var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:"application/json"}));a.download="lode-zaloha-"+iso(new Date())+".json";document.body.appendChild(a);a.click();a.remove()})};
 // sloučení zálohy: záznamy se spojí, údaje o lodi se vezmou z novější verze
 $("imp").onchange=function(){
  var f=this.files[0],i=this;if(!f)return;
- f.text().then(function(t){var d=JSON.parse(t);if(!Array.isArray(d))throw 0;var n=0,u=0;
-  d.forEach(function(b){if(!b||!b.id)return;b.log=Array.isArray(b.log)?b.log:[];
+ f.text().then(function(t){var d=JSON.parse(t);if(!Array.isArray(d))throw 0;var n=0,u=0,ph=[];
+  d.forEach(function(b){if(!b||!b.id)return;if(Array.isArray(b.photos))ph=ph.concat(b.photos);delete b.photos;b.log=Array.isArray(b.log)?b.log:[];
    var k=boats.findIndex(function(x){return x.id===b.id});
    if(k<0){boats.push(b);n++;return}
    var old=boats[k],log=(old.log||[]).slice();b.log.forEach(function(r){if(!log.some(function(x){return x.id===r.id}))log.push(r)});
    boats[k]=(b.upd||0)>(old.upd||0)?b:old;boats[k].log=log;u++});
-  save();list();alert("Nových lodí: "+n+", sloučených: "+u+".")}).catch(function(){alert("Tohle není záloha lodí.")}).then(function(){i.value=""});
+  save();list();return vmPhotos.restore(ph).then(function(){alert("Nových lodí: "+n+", sloučených: "+u+", fotek: "+ph.length+".")},function(){alert("Lodě jsou načtené, fotky se ale nepodařilo uložit.")})}).catch(function(){alert("Tohle není záloha lodí.")}).then(function(){i.value=""});
 };
 Promise.all(["models","models_extra"].map(function(n){return fetch("engine/"+n+".json").then(function(r){return r.json()}).catch(function(){return[]})})).then(function(a){MODELS=a[0].concat(a[1]);$("mlist").innerHTML=MODELS.map(function(m){return '<option value="'+esc(m.name)+'">'}).join("");if(cur)detail()});
 list();
