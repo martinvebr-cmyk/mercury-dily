@@ -13,8 +13,51 @@ textarea{border:1px solid #d5dce6}button{margin-top:8px;width:100%;padding:12px;
 const S={palivo:"Palivo",zapal:"Zapalování",elektro:"Elektrika",nabij:"Nabíjení",start2:"Startování",mech:"Mechanika"};
 const $=i=>document.getElementById(i),norm=s=>s.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"");
 const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
-const D={modely:{"m30":["MerCruiser 3.0 l (4 válce)","internetové kopie manuálů MerCruiser"],"m43":["MerCruiser 4.3 l V6","internetové kopie manuálů MerCruiser"],"m45":["MerCruiser 4.5 l V6 (200/250 hp)","mercurymarine.com"],"m57":["MerCruiser 5.7 l / 350 MAG V8","manuály 90-861327 a Inboard 2006 (kopie)"],"m6":["MerCruiser 6.2 l a 8.2 l V8","mercurymarine.com"],"zd":["Z-pohony Alpha / Bravo","prodejní a servisní podklady z internetu"],"v6":["175–225 FourStroke V6 3.4 l","mercurymarine.com"],"v8":["250/300 V8 4.6 l","mercurymarine.com"],"v10":["350–425 V10 5.7 l","mercurymarine.com"],"fm":["Malé FourStroke 8–30 hp (převody a otáčky)","tabulky Mercury"],"f35":["2,5/3,5 FourStroke (od s.č. 0R448033)","manuál 90-8M0065421"],"t15":["6/8/9,9/10/15 dvoutakt","manuál 90-827242R02"],"f15":["15 EFI FourStroke","servisní manuál 15 EFI FourStroke"],"f25":["25/30 EFI FourStroke","servisní manuál 25/30 EFI (2016)"],"f40":["40/50/60 EFI FourStroke","manuál 90-899975 (2008); tlak lišty: bulletin 2003-11 (od s.č. 0T409000)"],"f115y":["115 EFI FourStroke (starší, od 2001)","manuál 90-881980R1; bulletin 2003-11 (od s.č. 0T178500)"],"f75":["75/90/115 FourStroke EFI (od s.č. 1B366823)","manuál 90-899185; bulletin 2009-09"],"f21":["75–115 FourStroke 2.1 l","manuál 90-8M0082471 (2014)"],"f150":["150 FourStroke 3.0 l","manuál 90-8M0168224 (2020) a specifikace 150 FourStroke"],"ver":["Verado","bulletin 2009-09; manuál 90-896580 (2004); návod 8M0125708"],"opt90":["OptiMax 2.5 l 115–175 (systém 90 psi)","manuál 90-855347 (cca 1998–2007)"],"opt108":["OptiMax systém 108–109 psi","manuál 200 OptiMax Jet Drive; bulletin 2003-11"],"old":["Starší dvoutakty (CDI/CDM)","manuály 70–115 (1987–1993) a 75–125 (od 1997)"]},
-hodnoty:`m30|mech|Maximální otáčky (plný plyn)|4400–4800 ot./min (starší 3.0: 4200–4600)
+const D={modely:{"f46":["4/5/6 FourStroke","návod k obsluze Mercury"],"f89":["8/9,9 FourStroke 209 cm³","návod 8M0221312"],"f20c":["15/20 FourStroke (karburátor)","návod k obsluze 15/20"],"m30":["MerCruiser 3.0 l (4 válce)","internetové kopie manuálů MerCruiser"],"m43":["MerCruiser 4.3 l V6","internetové kopie manuálů MerCruiser"],"m45":["MerCruiser 4.5 l V6 (200/250 hp)","mercurymarine.com"],"m57":["MerCruiser 5.7 l / 350 MAG V8","manuály 90-861327 a Inboard 2006 (kopie)"],"m6":["MerCruiser 6.2 l a 8.2 l V8","mercurymarine.com"],"zd":["Z-pohony Alpha / Bravo","prodejní a servisní podklady z internetu"],"v6":["175–225 FourStroke V6 3.4 l","mercurymarine.com"],"v8":["250/300 V8 4.6 l","mercurymarine.com"],"v10":["350–425 V10 5.7 l","mercurymarine.com"],"fm":["Malé FourStroke 8–30 hp (převody a otáčky)","tabulky Mercury"],"f35":["2,5/3,5 FourStroke (od s.č. 0R448033)","manuál 90-8M0065421"],"t15":["6/8/9,9/10/15 dvoutakt","manuál 90-827242R02"],"f15":["15 EFI FourStroke","servisní manuál 15 EFI FourStroke"],"f25":["25/30 EFI FourStroke","servisní manuál 25/30 EFI (2016)"],"f40":["40/50/60 EFI FourStroke","manuál 90-899975 (2008); tlak lišty: bulletin 2003-11 (od s.č. 0T409000)"],"f115y":["115 EFI FourStroke (starší, od 2001)","manuál 90-881980R1; bulletin 2003-11 (od s.č. 0T178500)"],"f75":["75/90/115 FourStroke EFI (od s.č. 1B366823)","manuál 90-899185; bulletin 2009-09"],"f21":["75–115 FourStroke 2.1 l","manuál 90-8M0082471 (2014)"],"f150":["150 FourStroke 3.0 l","manuál 90-8M0168224 (2020) a specifikace 150 FourStroke"],"ver":["Verado","bulletin 2009-09; manuál 90-896580 (2004); návod 8M0125708"],"opt90":["OptiMax 2.5 l 115–175 (systém 90 psi)","manuál 90-855347 (cca 1998–2007)"],"opt108":["OptiMax systém 108–109 psi","manuál 200 OptiMax Jet Drive; bulletin 2003-11"],"old":["Starší dvoutakty (CDI/CDM)","manuály 70–115 (1987–1993) a 75–125 (od 1997)"]},
+hodnoty:`f46|mech|Plný plyn|4 hp: 4500–5500; 5 a 6 hp: 5000–6000 ot./min
+f46|mech|Volnoběh|1100 ot./min se zařazeným chodem, 1300 v neutrálu
+f46|mech|Ventilová vůle (studený motor)|sání 0,06–0,14 mm; výfuk 0,11–0,19 mm
+f46|zapal|Svíčka, mezera, moment|NGK DCPR6E, 0,9 mm, 17,5 Nm
+f46|mech|Motorový / převodový olej|450 ml / 195 ml
+f89|mech|Plný plyn / objem|5000–6000 ot./min / 209,8 cm³ (2 válce)
+f89|mech|Ventilová vůle|sání 0,13–0,17 mm; výfuk 0,18–0,22 mm
+f89|zapal|Svíčka a mezera|NGK DCPR6E, 0,9 mm
+f89|mech|Převod / převodový olej|2.08, 320 ml; Command Thrust 2.42, 370 ml
+f89|mech|Motorový olej|800 ml
+f20c|mech|Ventilová vůle|sání 0,13–0,17 mm; výfuk 0,18–0,22 mm
+f20c|zapal|Svíčka a mezera|NGK DCPR6E, 0,8–0,9 mm
+f20c|mech|Převod / motorový a převodový olej|2.15 / 1,0 l a 370 ml
+f25|mech|Plný plyn|25 hp: 5000–6000; 30 hp: 5250–6250 ot./min
+f25|mech|Volnoběh se zařazeným chodem|850 ± 25 ot./min
+f25|mech|Objem, vrtání × zdvih|526 cm³ (3 válce), 61 × 60 mm
+f25|mech|Ventilová vůle (studený motor)|sání 0,13–0,17 mm; výfuk 0,18–0,22 mm
+f25|zapal|Svíčka a mezera|NGK DCPR6E, 0,8–0,9 mm
+f25|mech|Motorový / převodový olej|1,8 l / 350 ml (návod z 2009 uvádí 280 ml, ověř podle s.č.)
+f40|mech|Plný plyn / objem|5500–6000 ot./min / 995 cm³, 65 × 75 mm
+f40|mech|Převod / převodový olej|1.83, 340 ml; Command Thrust 2.33, 710 ml
+f40|mech|Motorový olej|3,0 l
+f40|zapal|Moment svíčky – novější návod|27 Nm (servisní manuál 2008 uvádí 17 Nm, ověř podle s.č.)
+f21|mech|Ventilová vůle (studený motor)|sání 0,050–0,102 mm; výfuk 0,128–0,179 mm
+f21|mech|Plný plyn speciální verze|115 Pro XS: 5300–6300; SeaPro: 5000–5500 ot./min
+f21|mech|Motorový olej s filtrem|5,2 l
+f21|mech|Převodový olej|standard 800 ml; Command Thrust 810 ml pravotočivá, 790 ml levotočivá
+f21|mech|Utažení závěsných šroubů|75 Nm (zdvižné desky a konzole 122 Nm)
+v6|zapal|Svíčka a mezera|NGK LKAR7C-9, 0,9 mm, klíč 14 mm
+v6|mech|Plný plyn podle výkonu|175: 5000–5800; 200 a 225: 5200–6000 ot./min
+v6|mech|Volnoběh v neutrálu|600 ot./min
+v6|mech|Objem, vrtání × zdvih|3432 cm³, 92 × 86 mm
+v8|zapal|Svíčka a mezera|NGK LKAR7C-9, 0,9 mm, klíč 14 mm
+v8|zapal|Moment svíčky|20 Nm (servisní manuál AMS)
+v8|mech|Volnoběh v neutrálu|600 ot./min
+v8|mech|Plný plyn Pro XS|5600–6200 ot./min
+m45|zapal|Svíčka a mezera (MPI od 2015)|NGK BPR5EFS-13, 1,3 mm
+m45|zapal|Pořadí zapalování|1-6-5-4-3-2
+m45|mech|Volnoběh|625 ot./min v neutrálu, 650 se zařazeným chodem (nenastavuje se)
+m45|mech|Minimální tlak oleje|2000 ot.: 124 kPa; volnoběh: 41 kPa
+m6|zapal|Svíčka a mezera (6.2 MPI od 2015)|NGK BPR5EFS-13, 1,3 mm
+m6|zapal|Pořadí zapalování|1-8-4-3-6-5-7-2
+m6|mech|Motorový olej s filtrem (6.2 MPI od 2015)|4,7 l
+m30|mech|Maximální otáčky (plný plyn)|4400–4800 ot./min (starší 3.0: 4200–4600)
 m30|mech|Volnoběh v neutrálu / omezovač|700 / 4950 ot./min
 m30|zapal|Pořadí zapalování|1-3-4-2
 m30|zapal|Předstih 3.0 TKS|volnoběh 2° ATDC; celkový 25° ± 2° BTDC při 2400–2800 ot./min (jiné verze se liší)
@@ -167,7 +210,7 @@ function render(){
  renderAll(t,sel);
 }
 // všechny motory z databáze; přiřazení k hodnotám je záměrně opatrné
-const MAP=[[/3\.4L V6(?!.*(APX|Rac))/,"v6"],[/4\.6L V8(?!.*(APX|Rac))/,"v8"],[/V10(?!.*Rac)/,"v10"],[/2\.6L L6(?!.*Rac)|Verado 6 CYL/,"ver"],[/^(75|80|90|100|115) HP EFI/,"f21"],[/^150 HP EFI( SeaPro| Pro XS)?$/,"f150"],[/^(40|50|60) HP EFI.*4 CYL/,"f40"],[/^(25|30) HP EFI/,"f25"],[/^(15|20) HP +EFI/,"f15"],[/^(2\.5|3\.5) HP Carb/,"f35"],[/3\.0L|3\.0LX|140 +GM 181/,"m30"],[/GM 262|4\.3L|262 MAG/,"m43"],[/4\.5L MPI/,"m45"],[/GM 350|5\.7L C|350 MAG/,"m57"],[/6\.2L|8\.2L/,"m6"],[/ALPHA ONE|BRAVO/,"zd"]];
+const MAP=[[/3\.4L V6(?!.*(APX|Rac))/,"v6"],[/4\.6L V8(?!.*(APX|Rac))/,"v8"],[/V10(?!.*Rac)/,"v10"],[/2\.6L L6(?!.*Rac)|Verado 6 CYL/,"ver"],[/^(75|80|90|100|115) HP EFI/,"f21"],[/^150 HP EFI( SeaPro| Pro XS)?$/,"f150"],[/^(40|50|60) HP EFI.*4 CYL/,"f40"],[/^(25|30) HP EFI/,"f25"],[/^(15|20) HP +EFI/,"f15"],[/^(2\.5|3\.5) HP Carb/,"f35"],[/^(4|5|6) HP (Carb|Propane)/,"f46"],[/^(8|9\.9) HP .*209cc/,"f89"],[/^20 HP Carb/,"f20c"],[/3\.0L|3\.0LX|140 +GM 181/,"m30"],[/GM 262|4\.3L|262 MAG/,"m43"],[/4\.5L MPI/,"m45"],[/GM 350|5\.7L C|350 MAG/,"m57"],[/6\.2L|8\.2L/,"m6"],[/ALPHA ONE|BRAVO/,"zd"]];
 let ALL=[];
 const grp=x=>/TABLE OF|Decals|LITERATURE|Gasket|Pump\/|OIL|Oil Filter|BLACKTRAC|Cat\.#/.test(x.name)?null:/Z-pohon|Transom/.test(x.type||"")?"Z-pohony a transomy":/benz/.test(x.type||"")?"Vestavěné motory":"Přívěsné motory";
 const fam=x=>{if(/Transom/i.test(x.type||""))return"";const r=MAP.find(m=>m[0].test(x.name));return r&&(r[1]!="zd"||/Z-pohon/.test(x.type||""))?r[1]:""};
