@@ -90,28 +90,19 @@ function context(){
  var o=document.getElementById("out");if(o&&o.innerText.trim())c.push("Výsledek konfigurátoru:\n"+o.innerText.trim().slice(0,900));
  return c.join("\n");
 }
-function helper(){
- var d=document.createElement("div");d.className="vm-back";d.hidden=true;
- d.innerHTML='<div class="vm-sheet" role="dialog" aria-label="Pomocník Claude"><h3>Pomocník Claude<button type="button" class="vm-x" aria-label="Zavřít">✕</button></h3><textarea rows="4" placeholder="Popiš motor, sériové číslo, závadu a co jsi naměřil…"></textarea><div><button type="button" data-t="Motor nestartuje. ">Nestartuje</button><button type="button" data-t="Motor se přehřívá. ">Přehřívá se</button><button type="button" data-t="Motor nemá výkon a nedosahuje otáček. ">Nemá výkon</button><button type="button" data-t="Pomoz mi najít správný díl: ">Hledám díl</button></div><button type="button" class="vm-go">Zeptat se Claude ▸</button><p></p></div>';
- document.body.appendChild(d);
- var t=d.querySelector("textarea"),p=d.querySelector("p");
- d.addEventListener("click",function(e){
-  var b=e.target.closest("button");
-  if(e.target===d||(b&&b.className=="vm-x")){d.hidden=true;return}
-  if(!b)return;
-  if(b.dataset.t){t.value=b.dataset.t+t.value;t.focus();return}
-  if(!t.value.trim()){t.focus();return}
-  var q="Jsi pomocník v servisu lodních motorů Mercury (VebrMarine). Odpovídej česky, navrhni postup krok za krokem. Nevymýšlej hodnoty; když si nejsi jistý, napiš to.\n\nDotaz: "+t.value.trim()+"\n\n"+context();
-  window.open("https://claude.ai/new?q="+encodeURIComponent(q.slice(0,4000)),"_blank");
- });
- return function(){p.textContent="Otevře se Claude s tvým dotazem, tam ho jen odešleš. Přiloží se:\n"+context();d.hidden=false;t.focus()};
+// asistent se načte až při prvním použití
+function ask(btn){
+ btn.onclick=function(){var s=document.createElement("script");btn.onclick=null;s.src="asistent.js";
+  s.onload=function(){btn.onclick=window.vmAsistent(context);btn.onclick()};
+  s.onerror=function(){s.remove();ask(btn);alert("Asistenta se nepodařilo načíst, zkontroluj internet.")};
+  document.head.appendChild(s)};
 }
 function init(){
  document.body.classList.add("vm-"+page.replace(".html",""));
  var n=document.createElement("nav");n.className="vm-nav";
  n.innerHTML='<span class="vm-brand">VebrMarine</span>'+L.map(function(l){return '<a href="'+l[0]+'"'+(l[3].indexOf(page)>=0?' class="on"':'')+'><svg viewBox="0 0 24 24">'+I[l[2]]+'</svg>'+l[1]+'</a>'}).join("")+'<button type="button" class="vm-ask"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Claude</button>';
  document.body.insertBefore(n,document.body.firstChild);
- n.querySelector(".vm-ask").onclick=helper();
+ ask(n.querySelector(".vm-ask"));
  if(page=="index.html"||page=="motory.html"){var z=document.createElement("div");z.className="vm-work";z.innerHTML='<a href="lode.html">🚤 Lodě</a><a href="servis.html">🔧 Servis</a><a href="zakazky.html">📋 Zakázky</a>';var hd=document.querySelector("header");hd.parentNode.insertBefore(z,hd.nextSibling)}
  var logo=new Image();logo.alt="logo";logo.onload=function(){n.querySelector(".vm-brand").prepend(logo)};logo.src="logo.png";
  if(page=="index.html"){var h=new Image();h.className="vm-hero";h.alt="";h.onload=function(){var hd=document.querySelector("header");hd.parentNode.insertBefore(h,hd.nextSibling)};h.src="hero.jpg"}
