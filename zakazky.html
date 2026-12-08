@@ -35,6 +35,7 @@ button.sec,.btn.sec{background:#e9eef5;color:#0a2540}button.del{background:#fbe9
   <button class="sec" id="cart">Přidat díly z košíku</button><div id="msg" role="status"></div>
   <div class="g" style="margin-top:8px"><label class="w">Práce (Kč)<input data-k="labour" type="number" inputmode="decimal"></label></div>
   <p id="total"></p></div>
+ <div class="box" id="toboat" hidden><h3>Zapsat do historie lodě</h3><label>Druh servisu<select id="btype"></select></label><button id="blog">Zapsat do evidence</button><div id="bmsg" role="status"></div></div>
  <button id="copy">Kopírovat jako text</button><button class="sec" id="prt">Tisk</button><button class="del" id="del">Smazat zakázku</button>
 </div>
 </main>
@@ -61,7 +62,7 @@ function show(j){
  cur=j;$("listview").hidden=!!j;$("jobview").hidden=!j;$("msg").textContent="";
  if(!j){list();return}
  document.querySelectorAll("[data-k]").forEach(function(e){e.value=j[e.dataset.k]||""});
- $("tpl").value=j.tpl||"";checks();parts();scrollTo(0,0);
+ $("tpl").value=j.tpl||"";checks();parts();boatBox();scrollTo(0,0);
 }
 function checks(){
  var t=TPL[cur.tpl]||[],c=cur.checks||{};
@@ -84,7 +85,7 @@ $("back").onclick=function(){
 $("jobs").onclick=function(e){var b=e.target.closest("[data-id]");if(b)show(jobs.filter(function(j){return String(j.id)===b.dataset.id})[0])};
 $("jobs").onkeydown=function(e){if(e.key==="Enter")$("jobs").onclick(e)};
 $("find").oninput=list;$("fst").onchange=list;
-document.querySelectorAll("[data-k]").forEach(function(e){e.oninput=e.onchange=function(){cur[e.dataset.k]=e.value;save();if(e.dataset.k==="labour")total()}});
+document.querySelectorAll("[data-k]").forEach(function(e){e.oninput=e.onchange=function(){cur[e.dataset.k]=e.value;save();if(e.dataset.k==="labour")total();if(e.dataset.k==="boat"||e.dataset.k==="serial")boatBox()}});
 $("tpl").onchange=function(){cur.tpl=this.value;save();checks()};
 $("checks").onchange=function(e){cur.checks=cur.checks||{};cur.checks[e.target.dataset.c]=e.target.checked;save()};
 $("parts").onchange=function(e){if(e.target.dataset.q){cur.parts[+e.target.dataset.q].qty=Math.max(1,parseInt(e.target.value)||1);save();parts()}};
@@ -103,6 +104,43 @@ $("addp").onclick=function(){
  });
 };
 $("code").onkeydown=function(e){if(e.key==="Enter")$("addp").onclick()};
+// propojení s evidencí lodí
+var BT=["Roční servis / 100 h","Velký servis 3 roky / 300 h","Zazimování","Odzimování","Oprava","Jiné","Záběhový servis 20 h"];
+BT.forEach(function(t){$("btype").add(new Option(t,t))});
+var low=function(s){return String(s||"").toUpperCase().replace(/[\s-]/g,"")};
+function findBoat(list,j){
+ var f=function(t){var r=list.filter(t);return r.length===1?r[0]:null};
+ return f(function(b){return j.boatId&&b.id===j.boatId})||f(function(b){return j.serial&&low(b.serial)===low(j.serial)})||f(function(b){return j.boat&&low(b.name)===low(j.boat)&&(!j.serial||!b.serial)});
+}
+function boatBox(){
+ var b=findBoat(read("vmBoats"),cur);
+ $("toboat").hidden=!b;$("bmsg").textContent="";
+ if(!b)return;
+ var old=(b.log||[]).filter(function(r){return r.jobId===cur.id})[0];
+ $("btype").value=old?old.type:/Zazimov/.test(cur.tpl||"")?BT[2]:/odzimov/i.test(cur.tpl||"")?BT[3]:BT[5];
+ $("blog").textContent=old?"Přepsat záznam v evidenci":"Zapsat do evidence: "+(b.name||"loď");
+}
+$("blog").onclick=function(){
+ var all=read("vmBoats"),b=findBoat(all,cur),j=cur;if(!b)return;
+ b.log=b.log||[];
+ var work=[j.work,j.parts.length?"Díly: "+j.parts.map(function(p){return p.qty+"× "+p.num+" "+(p.name||"")}).join(", "):""].filter(Boolean).join("\n");
+ var old=b.log.filter(function(r){return r.jobId===j.id})[0],rec={id:old?old.id:Date.now(),jobId:j.id,date:j.date,hours:j.hours||"",type:$("btype").value,work:work,who:old?old.who:""};
+ if(old)b.log[b.log.indexOf(old)]=rec;else b.log.push(rec);
+ var h=parseFloat(j.hours);if(h>(parseFloat(b.hours)||0))b.hours=String(h);
+ b.upd=Date.now();j.boatId=b.id;save();
+ try{localStorage.setItem("vmBoats",JSON.stringify(all))}catch(e){$("bmsg").textContent="Nepodařilo se uložit.";return}
+ boatBox();$("bmsg").textContent="Zapsáno do historie lodě.";
+};
+function fromBoat(){
+ var id=new URLSearchParams(location.search).get("boat");if(!id)return;
+ window.history.replaceState(null,"","zakazky.html");
+ var b=read("vmBoats").filter(function(x){return String(x.id)===id})[0];if(!b)return;
+ var open=jobs.filter(function(j){return j.boatId===b.id&&ST.indexOf(j.status)<3})[0];
+ if(open){show(open);$("msg").textContent="Otevřel jsem rozpracovanou zakázku této lodě.";return}
+ var d=new Date(),j={id:Date.now(),boatId:b.id,date:new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),status:ST[0],cust:b.owner||"",phone:b.phone||"",boat:b.name||"",motor:b.motor||"",serial:b.serial||"",hours:b.hours||"",parts:[],checks:{}};
+ jobs.push(j);save();show(j);
+}
+addEventListener("pageshow",function(e){if(e.persisted)location.reload()});
 function text(){
  var j=cur,l=["ZAKÁZKOVÝ LIST – VebrMarine",""];
  [["Datum",dcz(j.date)],["Stav",j.status],["Zákazník",j.cust],["Telefon",j.phone],["Loď",j.boat],["Motor",j.motor],["Sériové číslo",j.serial],["Motohodiny",j.hours]].forEach(function(a){if(a[1])l.push(a[0]+": "+a[1])});
@@ -125,6 +163,6 @@ $("imp").onchange=function(){
   save();list();alert("Načteno nových zakázek: "+n+". Stávající zůstaly beze změny.")}).catch(function(){alert("Tohle není záloha zakázek.")}).then(function(){i.value=""});
 };
 Promise.all(["models","models_extra"].map(function(n){return fetch("engine/"+n+".json").then(function(r){return r.json()}).catch(function(){return[]})})).then(function(a){$("mlist").innerHTML=a[0].concat(a[1]).map(function(m){return '<option value="'+esc(m.name)+'">'}).join("")});
-list();
+list();fromBoat();
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 </script></body></html>
