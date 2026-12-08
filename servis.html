@@ -1,0 +1,115 @@
+<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><title>Servis — Mercury Díly</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f4f6f9;color:#0a2540}
+header{background:#0a2540;color:#fff;padding:14px 16px}header a{color:#fff;text-decoration:none;font-size:20px;margin-right:8px}
+main{max-width:760px;margin:0 auto;padding:0 12px 40px}.box{background:#fff;border-radius:12px;padding:12px 14px;margin:10px 0;font-size:14px;line-height:1.5}
+select,input{width:100%;padding:10px;border:1px solid #d5dce6;border-radius:9px;font-size:16px;background:#fff;color:#0a2540}label{font-size:12px;color:#67748a;display:block;margin-bottom:6px}#res button{display:block;width:100%;text-align:left;white-space:normal;margin-top:6px;background:#e9eef5;color:#0a2540}.s{border-top:1px solid #eef2f7;padding:7px 0}.s code{display:inline-block;background:#eef2f7;border-radius:6px;padding:2px 7px;margin:3px 5px 0 0;font-size:13px;user-select:all}
+h3{margin:4px 0 6px;font-size:16px}small{color:#67748a}.t{border-top:1px solid #eef2f7;padding:8px 0}
+.t details{margin-top:4px;padding:2px 8px}summary{cursor:pointer;color:#1565c0;font-weight:700;padding:5px 0}
+.p{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid #eef2f7;padding:6px 0}
+button{border:0;border-radius:8px;background:#0a66c2;color:#fff;font-weight:700;padding:8px 10px;cursor:pointer;white-space:nowrap}.warn{background:#fff6e5;border:1px solid #f0d79a}</style>
+<script src="app.js" defer></script></head><body>
+<header><a href="index.html">←</a><b>🔧 Servisní intervaly a díly</b></header><main>
+<div class="box"><label for="q">Napiš typ motoru (např. 115 efi, 4.3 mpi) nebo sériové číslo</label><input id="q" type="search" autocomplete="off" autocapitalize="characters" placeholder="115 efi nebo 1B123456"><div id="res" aria-live="polite"></div></div>
+<div class="box"><label>Typ pohonu<select id="typ"><option value="ob">Přívěsný čtyřtakt</option><option value="in">Vestavěný benzín + Z-pohon (MerCruiser)</option></select></label>
+<label>Motor (díly se vyberou z jeho katalogu)<select id="mot"></select></label>
+<div id="drvl"><label>Z-pohon (anody, impeller)<select id="drv"></select></label><label>Transom (manžety)<select id="tra"></select></label></div><div id="lnk"></div></div>
+<div id="sum"></div>
+<div id="plan"></div>
+<div class="box warn"><small>Jde o obecný plán. Intervaly i úkony se liší podle modelu a sériového čísla, rozhoduje návod k motoru. Dvoutakty (např. OptiMax) tu nejsou. U dílů se víc variant zobrazuje podle sériového čísla, před objednáním ho ověř ve výkresu.</small></div>
+</main>
+<script>
+// [úkon, kategorie dílů]
+var PLAN={ob:[["Denně / před vyplutím",[["Hladina motorového oleje"],["Pojistka vypnutí motoru (lanyard)"],["Těsnost palivového systému"],["Upevnění motoru na zrcadle, volný chod řízení"],["Vrtule bez poškození"]]],
+["Po každé jízdě",[["Opláchnout motor sladkou vodou"],["Propláchnout chlazení (po slané nebo brakické vodě)"]]],
+["Ročně nebo po 100 hodinách",[["Vyměnit motorový olej a olejový filtr","olej"],["Vyměnit olej v převodovce"],["Při netěsnosti převodovky: těsnicí sada","tesneni"],["Vyměnit filtry na sací straně paliva","palivo"],["Zkontrolovat anody","anody"],["Zkontrolovat termostat (po slané vodě)","termostat"],["Namazat drážky hřídele vrtule a hnací hřídele, mazací místa"],["Aditivum Quickleen do paliva (1× ročně)"],["Anti-seize na závity svíček"],["Dotažení spojů a upevnění motoru"],["Baterie a kontakty"]]],
+["3 roky nebo 300 hodin",[["Vyměnit zapalovací svíčky","svicky"],["Vyměnit impeller vodního čerpadla","impeller"],["Vyměnit vysokotlaký palivový filtr (je-li)","palivo"],["Vyměnit řemen příslušenství (je-li)","remen"],["Hladina oleje trimu"],["Konektory kabeláže, silentbloky, seřízení lanek"]]]],
+in:[["Každé 2 měsíce nebo 50 hodin",[["Namazat hřídel vrtule a dotáhnout matici"],["Anody pohonu, vyměnit při 50 % úbytku","anody"]]],
+["Ročně nebo po 100 hodinách",[["Vyměnit motorový olej a filtr","olej"],["Vyměnit olej v Z-pohonu"],["Vyměnit palivový filtr s odlučovačem vody","palivo"],["Zkontrolovat řemen","remen"],["Hladina a koncentrace chladicí kapaliny (uzavřený okruh)"],["Vyčistit odvětrání skříně, IAC a lapač plamene"],["Namazat spojku motoru a drážky hřídele vrtule"],["Dotáhnout spojení gimbal ringu a matici vrtule"],["Impeller (Alpha: v pohonu)","impeller"],["Manžety zkontrolovat, měnit asi po 3–5 letech","manzety"],["Baterie, kontakty, opravit lak"]]],
+["3 roky nebo 300 hodin",[["Zkontrolovat souosost motoru a pohonu"],["Vyměnit PCV ventil","pcv"],["Zkontrolovat svíčky a kabely","svicky"],["Zkontrolovat termostat","termostat"]]],
+["5 let nebo 500 hodin",[["Úkony podle návodu k motoru"]]]]};
+var CAT={olej:/^(OIL )?FILTER[\s-]+Oil\b|^OIL FILTER( KIT)?\b/i,palivo:/^(FUEL FILTER|FILTER[\s\/]*(Hose )?Fuel|FILTER KIT\s+Fuel|FILTER\/HOSE Fuel)/i,svicky:/^SPARK PLUG(?!.*(Wire|Boot|Cap|Lead))/i,anody:/^ANODE( KIT)?\b/i,termostat:/^THERMOSTAT(?!.*(COVER|HOUSING GASKET|Dump))(?! HOUSING)/i,remen:/^(V )?BELT\b|^DRIVE BELT/i,impeller:/^IMPELLER|^REPAIR KIT\s+(Water Pump|Impeller)|^WATER PUMP( REPAIR)? KIT/i,tesneni:/^SEAL KIT\s+Gear/i,manzety:/^BELLOWS/i,pcv:/^(VALVE PCV|PCV)/i};
+// sady uvedené jen v poznámkách katalogu
+var NOTE=[["impeller",/\b([0-9A-Z]{6,12}) +((?:COMPLETE )?WATER PUMP REPAIR KIT|REPAIR KIT +Water Pump(?: Impeller|-Upper)?)/gi],["tesneni",/\b([0-9A-Z]{6,12}) +(SEAL KIT +Gear Housing|GEARCASE SEAL KIT)/gi]];
+var LAB={olej:"Olejový filtr",palivo:"Palivové filtry",svicky:"Zapalovací svíčky",impeller:"Impeller a sady vodního čerpadla",anody:"Anody",termostat:"Termostat",remen:"Řemen",tesneni:"Těsnicí sada převodovky",manzety:"Manžety",pcv:"PCV ventil"};
+var $=function(i){return document.getElementById(i)},esc=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+var ALL=[],PRICE={},FOUND={},run=0;
+var get=function(u){return fetch(u).then(function(r){return r.json()})};
+function collect(slug,out){
+ var jet=/jet/i.test(slug);
+ if(!slug)return Promise.resolve();
+ return get("engine/"+slug+"/model.json").then(function(d){
+  d.sheets.forEach(function(s){
+   if(/tool/i.test(s.title)||(!jet&&/jet pump/i.test(s.title)))return;
+   s.parts.forEach(function(p){
+    var t=p.desc||"",head=t.split(/ - \d{4} | PART NOTES| \d+ NSS /)[0].trim();
+    function add(k,num,name){if(!num||num==="NSS"||(k==="remen"&&/valve|camshaft|timing/i.test(s.title)))return;out[k]=out[k]||{};if(!out[k][num])out[k][num]={name:name,sheet:s.title}}
+    Object.keys(CAT).forEach(function(k){if(CAT[k].test(head)||(k==="palivo"&&/^FILTER$/i.test(head)&&/fuel/i.test(s.title)))add(k,p.num,head)});
+    NOTE.forEach(function(n){var m,re=new RegExp(n[1].source,"gi");while((m=re.exec(t)))if(/\d{4}/.test(m[1]))add(n[0],m[1],m[2])});
+   });
+  });
+ }).catch(function(){});
+}
+function plan(){
+ var typ=$("typ").value,slug=$("mot").value,drv=typ==="in"?$("drv").value:"",tra=typ==="in"?$("tra").value:"",my=++run,out={};
+ $("drvl").hidden=typ!=="in";
+ $("lnk").innerHTML=slug?'<a href="engine.html?model='+encodeURIComponent(slug)+'">Výkresy a všechny díly motoru ▸</a><br><a href="encyklopedie.html">Plnění oleje a hodnoty v Encyklopedii ▸</a>':"<small>Vyber motor a u úkonů se ukážou díly.</small>";
+ Promise.all([collect(slug,out),collect(drv,out),collect(tra,out)]).then(function(){
+  if(my!==run)return;FOUND=out;
+  var m=ALL.filter(function(x){return x.slug===slug})[0],rows=Object.keys(LAB).filter(function(k){return out[k]}).map(function(k){return '<div class="s"><b>'+LAB[k]+'</b><br>'+Object.keys(out[k]).map(function(c){return "<code>"+esc(c)+"</code>"}).join("")+"</div>"}).join("");
+  $("sum").innerHTML=rows?'<div class="box"><h3>Čísla dílů – '+esc(m?m.name:"vybraný pohon")+'</h3>'+rows+'<small>Více čísel u položky = varianty podle sériového čísla nebo náhrady. Podrobnosti a cena jsou níže u úkonu.</small></div>':"";
+  $("plan").innerHTML=PLAN[typ].map(function(g){return '<div class="box"><h3>'+g[0]+'</h3>'+g[1].map(function(t){
+   var list=t[1]&&out[t[1]],keys=list?Object.keys(list):[],h='<div class="t">'+esc(t[0]);
+   if(keys.length)h+='<details><summary>Díly ('+keys.length+')</summary>'+keys.map(function(c){var x=PRICE[c];return '<div class="p"><div>'+esc(list[c].name)+'<br><small>'+esc(c)+' · '+(x&&x.p!=null?x.p.toLocaleString("cs-CZ")+" Kč":"na dotaz")+' · '+esc(list[c].sheet)+'</small></div><button data-c="'+esc(c)+'" data-k="'+t[1]+'">+ košík</button></div>'}).join("")+'</details>';
+   else if(t[1]&&slug)h+='<br><small>Díl jsem v katalogu nenašel, projdi výkresy.</small>';
+   return h+'</div>'}).join("")+'</div>'}).join("");
+ });
+}
+$("plan").onclick=function(e){
+ var b=e.target.closest("button[data-c]");if(!b)return;
+ var c=b.dataset.c,x=FOUND[b.dataset.k][c],cart;
+ try{cart=JSON.parse(localStorage.getItem("mercuryCart"))||[];var ex=cart.filter(function(i){return i.num===c})[0];
+  if(ex)ex.qty++;else cart.push({num:c,name:x.name,price:PRICE[c]?PRICE[c].p:null,qty:1});
+  localStorage.setItem("mercuryCart",JSON.stringify(cart));b.textContent="Přidáno ✓"}catch(err){b.textContent="Nešlo uložit"}
+};
+function fill(){
+ var ob=$("typ").value==="ob";
+ $("mot").innerHTML='<option value="">– vyber motor –</option>'+ALL.filter(function(m){return ob?!/^(engines|drives|transom|mercruiser|outboard)-/.test(m.slug)&&/HP/i.test(m.name):/^engines-gas/.test(m.slug)}).map(function(m){return '<option value="'+esc(m.slug)+'">'+esc(m.name)+'</option>'}).join("");
+}
+// sériové číslo ve tvaru 1B123456 / 0T590053
+var SN=/^[0-9][A-Z][0-9]{6}$/;
+var jread=function(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+var norm=function(t){return String(t).toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").replace(/,/g,".").replace(/\s+/g," ")};
+function choose(slug){
+ $("typ").value=/^(engines-gas|drives|transom|mercruiser)/.test(slug)?"in":"ob";fill();$("mot").value=slug;if($("mot").selectedIndex<0)$("mot").value="";
+ plan();
+}
+function search(){
+ var raw=$("q").value.trim(),sn=raw.toUpperCase().replace(/[\s-]/g,""),h="",hits=[];
+ var btn=function(m,extra){return '<button data-s="'+esc(m.slug)+'">'+esc(m.name)+(extra?" · "+esc(extra):"")+'</button>'};
+ if(SN.test(sn)){
+  jread("vmBoats",[]).forEach(function(b){if(String(b.serial||"").toUpperCase().replace(/[\s-]/g,"")!==sn)return;var m=ALL.filter(function(x){return x.name===b.motor})[0];if(m)h+=btn(m,"z evidence: "+(b.name||"loď"))});
+  if(!h){
+   ALL.forEach(function(m){var r=/^([0-9][A-Z][0-9]{6})–([0-9][A-Z][0-9]{6})$/.exec(m.sn||"");if(r&&/^engines-gas/.test(m.slug)&&sn>=r[1]&&sn<=r[2])hits.push(m)});
+   h=hits.length?"<p><small>Číslo spadá do rozsahu těchto katalogů vestavěných motorů. Ověř typ na štítku.</small></p>"+hits.slice(0,12).map(function(m){return btn(m,"S/N "+m.sn)}).join(""):"<p><small>Z čísla "+esc(sn)+" neumím typ motoru určit, aplikace takovou databázi nemá. Najdi motor podle typu (přepiš pole). Když číslo zadáš u lodě v evidenci, příště ho najdu.</small></p>";
+  }
+ }else if(raw.length>1){
+  var t=norm(raw).split(" ");
+  hits=ALL.filter(function(m){return !/^(drives|transom|mercruiser|outboard)-/.test(m.slug)&&t.every(function(w){return norm(m.name).indexOf(w)>=0})});
+  hits.sort(function(a,b){return (norm(a.name).indexOf(t[0])===0?0:1)-(norm(b.name).indexOf(t[0])===0?0:1)});
+  h=hits.slice(0,20).map(function(m){return btn(m)}).join("")+(hits.length>20?"<small>Dalších "+(hits.length-20)+", upřesni hledání.</small>":"")||"<p><small>Nic nenalezeno.</small></p>";
+ }
+ $("res").innerHTML=h;
+}
+$("q").oninput=search;
+$("res").onclick=function(e){var b=e.target.closest("button[data-s]");if(!b)return;choose(b.dataset.s);$("res").innerHTML="";$("q").blur()};
+$("typ").onchange=function(){fill();plan()};$("mot").onchange=function(){choose($("mot").value)};$("drv").onchange=plan;$("tra").onchange=plan;
+Promise.all([get("engine/models.json"),get("engine/models_extra.json")]).then(function(a){
+ ALL=a[0].concat(a[1]).sort(function(x,y){return x.name.localeCompare(y.name,"cs",{numeric:true})});
+ [["drv",/^drives-/],["tra",/^transom-/]].forEach(function(x){$(x[0]).innerHTML='<option value="">– nevybráno –</option>'+ALL.filter(function(m){return x[1].test(m.slug)}).map(function(m){return '<option value="'+esc(m.slug)+'">'+esc(m.name)+'</option>'}).join("")});
+ var q=new URLSearchParams(location.search).get("model")||"";if($("q").value)search();
+ if(/^engines-gas/.test(q))$("typ").value="in";
+ fill();$("mot").value=q;if($("mot").selectedIndex<0)$("mot").value="";plan();
+});
+get("data.json?v=8").then(function(d){d.forEach(function(x){PRICE[x.c]=x});plan()}).catch(function(){});
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script></body></html>
