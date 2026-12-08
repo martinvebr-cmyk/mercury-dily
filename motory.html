@@ -28,13 +28,13 @@
   .grp.open .gi{transform:rotate(90deg)}
   .gbody{display:none} .gbody.open{display:block}
 </style>
-<script src="app.js" defer></script></head>
+<script src="app.js" defer></script><script src="roky.js"></script></head>
 <body>
 <header>
   <a href="index.html" title="Zpět">←</a>
   <div class="brand">⚓ Výběr motoru<small>Mercury Díly · Vebr Marine</small></div>
 </header>
-<div class="searchwrap"><input id="q" type="search" placeholder="Hledej motor (např. 6 HP, Verado, F40)…" autocomplete="off"></div>
+<div class="searchwrap"><input id="q" type="search" placeholder="Hledej motor (např. 6 HP, Verado, F40)…" autocomplete="off"><select id="yr" style="width:100%;margin-top:8px;padding:10px;border:1px solid #dde3ec;border-radius:10px;font-size:16px;background:#fff"></select></div>
 <div class="meta" id="meta">Načítám…</div>
 <div class="list" id="list"></div>
 <script>
@@ -52,9 +52,6 @@ const GROUPS=[
 // katalogy, které se v datech jmenují podle kapitoly; hodnota = nejpodobnější model podle shodných čísel dílů
 const SIM={"drives-table-of-contents":"Bravo XR Three / HP transom","engines-gas-table-of-contents":"100 Vazer","engines-gas-remote-oil-filter":"4.3LX Gen II","engines-gas-decals":"4.3L EFI Gen+ TBI","engines-gas-oil-filter-and-adapter-new-design":"5.7L / 5.0LX","engines-gas-blacktrac-transmission":"5.0L MPI","engines-gas-oil-reservoir-bottle-and-bracket":"350 MAG Alpha EFI Gen+","engines-gas-gasket-set-overhaul":"8.2L Mag EC H.O.","engines-gas-literature":"500 Gen VI (GM 502)","engines-gas-pump-motor-top-mt-reservoir-design-ii-14336a25":"500 EFI","engines-gas-gasket-seal-set-engine-overhaul-27-842129a-1":"500 EFI / 525 EFI","engines-gas-gasket-seal-set-engine-overhaul-27-843073a03":"525 EFI","engines-gas-gasket-seal-set-engine-overhaul-27-843073a06":"600 / 662 / 700 SCi","engines-gas-gasket-seal-set-engine-overhaul-27-842182a1":"575 SCi","engines-gas-gasket-seal-set-engine-overhaul-27-842593a01":"1200 SCi"};
 const isBad=x=>!!SIM[x.slug]||/Cat\.#/.test(x.name);
-// roky ověřené z internetu; u ostatních zjevně chybných rok raději neukazujeme
-const YR=[[/400R HP 5\.7L/,"od 2023"],[/425 HP 5\.7L/,"od 2025"],[/350 HP 5\.7L V10 Verado SeaPro/,"od 2023"],[/(350|400) HP 5\.7L V10/,"od 2022"],[/V12 Verado/,"od 2021"],[/360 HP.*APX/,"od 2020"],[/200 HP 3\.4L V6 APX/,"od 2022"],[/150R|200R|200 ROS|450R|500R|V12 SeaPro|L6|Pro Verado/,""],[/250R|300R|300 ROS|4\.6L V8|3\.4L V6/,"od 2018"]];
-const fixYr=x=>{const r=YR.find(y=>y[0].test(x.name));return r?r[1]:x.yr;};
 function grpOf(x){if(isBad(x))return"bad";const t=x.type||"";
   if(t.includes("Z-pohon"))return"drive"; if(t.includes("benzín"))return"gas";
   if(t.includes("Transom"))return"transom"; if(t.includes("Sterndrive"))return"other"; return"ob";}
@@ -64,24 +61,26 @@ Promise.all([
   fetch("engine/models.json"+v,{cache:"no-store"}).then(r=>r.ok?r.json():[]).catch(()=>[]),
   fetch("engine/models_extra.json"+v,{cache:"no-store"}).then(r=>r.ok?r.json():[]).catch(()=>[])
 ]).then(([a,b])=>{
-  M=[...b,...a].map(x=>({...x,yr:fixYr(x),_s:norm(x.name+" "+(SIM[x.slug]||"")),_hp:hp(x.name),_g:grpOf(x)})).sort((a,b)=>a._hp-b._hp||a.name.localeCompare(b.name));
+  M=[...b,...a].map(x=>({...x,yr:vmYears(x.slug,x.name),_s:norm(x.name+" "+(SIM[x.slug]||"")),_hp:hp(x.name),_g:grpOf(x)})).sort((a,b)=>a._hp-b._hp||a.name.localeCompare(b.name));
   render("");
 });
-const meta2=x=>{const a=[];if(x.yr)a.push(esc(x.yr));if(x.sn)a.push("S/N "+esc(x.sn));return a.length?` <span style="color:var(--muted);font-weight:400;font-size:12px">· ${a.join(" · ")}</span>`:'';};
+const meta2=x=>{const a=[];if(x.sn)a.push("S/N "+esc(x.sn));return a.length?` <span style="color:var(--muted);font-weight:400;font-size:12px">· ${a.join(" · ")}</span>`:'';};
 const note=t=>`<br><span style="color:#b5651d;font-weight:400;font-size:12px">${t}</span>`;
-const nm=x=>`<span class="name">${esc(x.name)}${meta2(x)}${SIM[x.slug]?note("Název z dat je chybný. Díly nejvíc odpovídají: "+esc(SIM[x.slug])):""}${x.slug==="600-hp-7-6l-v12-verado"?note("Pozor: k V12 patří jen asi prvních 58 výkresů"):""}</span>`;
+const ytag=x=>`<br><span style="display:inline-block;margin-top:5px;padding:2px 8px;border-radius:6px;font-size:12px;${x.yr?"background:#e8f0fb;color:#1565c0;font-weight:700":"background:#f1f3f6;color:var(--muted);font-weight:400"}">${x.yr?"Výroba: "+esc(x.yr):"roky neověřeny"}</span>`;
+const nm=x=>`<span class="name">${esc(x.name)}${meta2(x)}${ytag(x)}${SIM[x.slug]?note("Název z dat je chybný. Díly nejvíc odpovídají: "+esc(SIM[x.slug])):""}${x.slug==="600-hp-7-6l-v12-verado"?note("Pozor: k V12 patří jen asi prvních 58 výkresů"):""}</span>`;
 const rowHtml=x=>x.extracted
   ? `<a class="row" href="engine.html?model=${x.slug}">${nm(x)}<span><span class="tag ok">díly + výkresy</span> <span class="arrow">▸</span></span></a>`
   : `<div class="row soon">${nm(x)}<span class="tag wait">připravujeme</span></div>`;
 function render(term){
   term=norm(term.trim());
-  const res=term?M.filter(x=>x._s.includes(term)):M;
-  meta.innerHTML=`${M.length} modelů Mercury · <b>${M.filter(x=>x.extracted).length} hotových</b><br>Roky jsou orientační, rozhoduje sériové číslo. Některé modely sdílejí stejný katalog.`;
+  const y=+document.getElementById("yr").value;
+  const res=M.filter(x=>(!term||x._s.includes(term))&&(!y||vmInYear(x.yr,y)));
+  meta.innerHTML=`${M.length} modelů Mercury · <b>${M.filter(x=>x.extracted).length} hotových</b><br>${y?"Pro rok "+y+": "+res.length+" motorů (jen s ověřenými roky). ":""}Roky jsou orientační, rozhoduje sériové číslo. Některé modely sdílejí stejný katalog.`;
   let html="";
   for(const g of GROUPS){
     const items=res.filter(x=>x._g===g.key);
     if(!items.length) continue;
-    const isOpen = term ? true : open.has(g.key);
+    const isOpen = term||y ? true : open.has(g.key);
     html+=`<div class="grp${isOpen?' open':''}" onclick="toggle('${g.key}')"><span><span class="gi">▸</span> ${g.label}</span><span class="gc">${items.length}</span></div>`;
     html+=`<div class="gbody${isOpen?' open':''}" id="g-${g.key}">${items.map(rowHtml).join("")}</div>`;
   }
@@ -89,6 +88,7 @@ function render(term){
 }
 function toggle(k){ if(open.has(k))open.delete(k); else open.add(k); render(q.value); }
 function esc(s){return (s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
+const ys=document.getElementById("yr");ys.add(new Option("Rok výroby: všechny",""));for(let i=2026;i>=1964;i--)ys.add(new Option("Vyráběno v roce "+i,i));ys.onchange=()=>render(q.value);
 let t;q.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>render(q.value),120);});
 </script>
 </body>
