@@ -13,7 +13,8 @@ button,.btn{margin:8px 6px 0 0;padding:11px 14px;border:0;border-radius:10px;bac
 <header><a href="index.html">←</a><b>🚤 Evidence lodí</b></header><main>
 <div id="listview"><button id="new">+ Nová loď</button>
  <div class="box"><input id="find" type="search" placeholder="Jméno lodě, majitel, sériové číslo…" aria-label="Hledat loď"></div><div id="boats"></div>
- <div class="box warn"><small>Údaje i fotky jsou uložené jen v tomto zařízení a na internet se neposílají. Mezi telefonem a notebookem je přeneseš zálohou. Pravidelně zálohuj.</small><br><button class="sec" id="exp">Uložit zálohu</button><label class="btn sec">Načíst zálohu<input id="imp" type="file" accept=".json,application/json" hidden></label></div></div>
+ <div class="box" id="syncbox"></div>
+ <div class="box warn"><small id="where">Údaje i fotky jsou uložené v tomto zařízení.</small><br><button class="sec" id="exp">Uložit zálohu</button><label class="btn sec">Načíst zálohu<input id="imp" type="file" accept=".json,application/json" hidden></label></div></div>
 <div id="boatview" hidden><button class="sec" id="back">← Seznam lodí</button>
  <div class="box"><h3>Loď a motor</h3><div class="g">
   <label class="w">Jméno lodě<input data-k="name"></label><label>Majitel<input data-k="owner" autocomplete="off"></label><label>Telefon<input data-k="phone" type="tel" autocomplete="off"></label>
@@ -30,13 +31,13 @@ button,.btn{margin:8px 6px 0 0;padding:11px 14px;border:0;border-radius:10px;bac
  <button id="job">+ Zakázka pro tuto loď</button><button class="sec" id="remind">Připomínka majiteli</button>
  <button class="sec" id="copy">Kopírovat historii</button><button class="del" id="del">Smazat loď</button></div>
 </main>
-<script src="fotky.js"></script>
+<script src="fotky.js"></script><script src="sync.js"></script>
 <script>
 var KEY="vmBoats",TYPES=["Roční servis / 100 h","Velký servis 3 roky / 300 h","Zazimování","Odzimování","Oprava","Jiné","Záběhový servis 20 h"];
 var $=function(i){return document.getElementById(i)},esc=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
 var boats=[],cur=null,MODELS=[];
 try{var a=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(a))boats=a}catch(e){}
-function save(){if(cur)cur.upd=Date.now();try{localStorage.setItem(KEY,JSON.stringify(boats))}catch(e){alert("Nepodařilo se uložit. Zkontroluj, že prohlížeč není v anonymním režimu.")}}
+function save(){if(cur)cur.upd=Date.now();try{localStorage.setItem(KEY,JSON.stringify(boats))}catch(e){alert("Nepodařilo se uložit. Zkontroluj, že prohlížeč není v anonymním režimu.")}if(window.vmSync)vmSync.touch()}
 var iso=function(d){return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)},cz=function(d){return d?d.split("-").reverse().join(". "):""};
 // termín dalšího servisu: za rok / 100 h, velký za 3 roky / 300 h (velký platí i jako roční)
 function due(b,types,years,hrs,label){
@@ -72,11 +73,11 @@ function show(b){
 }
 TYPES.forEach(function(t){$("rt").add(new Option(t,t))});
 $("new").onclick=function(){var b={id:Date.now(),log:[]};boats.push(b);show(b);save()};
-$("back").onclick=function(){if(!["name","owner","phone","type","reg","motor","serial","hours","serial2","hours2","note"].some(function(k){return cur[k]})&&!cur.log.length&&!vmPhotos.count()){boats.splice(boats.indexOf(cur),1);cur=null;save()}show(null)};
+$("back").onclick=function(){if(!["name","owner","phone","type","reg","motor","serial","hours","serial2","hours2","note"].some(function(k){return cur[k]})&&!cur.log.length&&!vmPhotos.count()){vmTomb(["b"+cur.id]);boats.splice(boats.indexOf(cur),1);cur=null;save()}show(null)};
 $("boats").onclick=function(e){var el=e.target.closest("[data-id]");if(el)show(boats.filter(function(b){return String(b.id)===el.dataset.id})[0])};
 $("boats").onkeydown=function(e){if(e.key==="Enter")$("boats").onclick(e)};
 $("find").oninput=list;
-document.querySelectorAll("[data-k]").forEach(function(el){el.oninput=el.onchange=function(){cur[el.dataset.k]=el.value;save();detail()}});
+document.querySelectorAll("[data-k]").forEach(function(el){el.oninput=el.onchange=function(){if(!cur)return;cur[el.dataset.k]=el.value;save();detail()}});
 $("add").onclick=function(){
  var d=$("rd").value,w=$("rw").value.trim();
  if(!d){$("msg").textContent="Vyplň datum.";return}
@@ -84,7 +85,7 @@ $("add").onclick=function(){
  var h=$("rh").value;if(h&&+h>(+cur.hours||0)){cur.hours=h;document.querySelector("[data-k=hours]").value=h}
  save();$("rw").value="";$("msg").textContent="Servis zapsán.";detail();history();
 };
-$("hist").onclick=function(e){var id=e.target.dataset.r;if(id&&confirm("Smazat tento servisní záznam?")){cur.log=cur.log.filter(function(r){return String(r.id)!==id});save();detail();history()}};
+$("hist").onclick=function(e){var id=e.target.dataset.r;if(id&&confirm("Smazat tento servisní záznam?")){vmTomb(["l"+cur.id+":"+id]);cur.log=cur.log.filter(function(r){return String(r.id)!==id});save();detail();history()}};
 // návrat tlačítkem Zpět nesmí přepsat zápis ze zakázky starými daty
 addEventListener("pageshow",function(e){if(e.persisted)location.reload()});
 $("job").onclick=function(){location.href="zakazky.html?boat="+encodeURIComponent(cur.id)};
@@ -97,14 +98,14 @@ $("copy").onclick=function(){
  var b=cur,t=["Loď: "+(b.name||""),"Majitel: "+(b.owner||""),"Motor: "+(b.motor||"")+(b.serial?", S/N "+b.serial:"")+(b.serial2?", 2. motor S/N "+b.serial2:""),""].concat(b.log.slice().sort(function(x,y){return x.date.localeCompare(y.date)}).map(function(r){return cz(r.date)+(r.hours?" ("+r.hours+" h)":"")+" – "+r.type+(r.work?": "+r.work:"")+(r.who?" ["+r.who+"]":"")})).join("\n"),btn=this;
  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){btn.textContent="Zkopírováno";setTimeout(function(){btn.textContent="Kopírovat historii"},1800)}).catch(function(){prompt("Zkopíruj text:",t)});
 };
-$("del").onclick=function(){if(confirm("Opravdu smazat loď i s historií a fotkami? Nejde vrátit.")){vmPhotos.removeBoat(cur.id);boats.splice(boats.indexOf(cur),1);cur=null;save();show(null)}};
+$("del").onclick=function(){if(confirm("Opravdu smazat loď i s historií a fotkami? Nejde vrátit.")){vmTomb(["b"+cur.id]);vmPhotos.removeBoat(cur.id);boats.splice(boats.indexOf(cur),1);cur=null;save();show(null)}};
 $("exp").onclick=function(){vmPhotos.all().then(function(ph){var out=boats.map(function(b){var c=Object.assign({},b),p=ph.filter(function(x){return x.boat===b.id});if(p.length)c.photos=p;return c});
  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:"application/json"}));a.download="lode-zaloha-"+iso(new Date())+".json";document.body.appendChild(a);a.click();a.remove()})};
 // sloučení zálohy: záznamy se spojí, údaje o lodi se vezmou z novější verze
 $("imp").onchange=function(){
  var f=this.files[0],i=this;if(!f)return;
  f.text().then(function(t){var d=JSON.parse(t);if(!Array.isArray(d))throw 0;var n=0,u=0,ph=[];
-  d.forEach(function(b){if(!b||!b.id)return;if(Array.isArray(b.photos))ph=ph.concat(b.photos);delete b.photos;b.log=Array.isArray(b.log)?b.log:[];
+  d.forEach(function(b){if(!b||!b.id)return;if(Array.isArray(b.photos))ph=ph.concat(b.photos);delete b.photos;b.log=Array.isArray(b.log)?b.log:[];if(vmTombed("b"+b.id))b.upd=Date.now();
    var k=boats.findIndex(function(x){return x.id===b.id});
    if(k<0){boats.push(b);n++;return}
    var old=boats[k],log=(old.log||[]).slice();b.log.forEach(function(r){if(!log.some(function(x){return x.id===r.id}))log.push(r)});
@@ -113,5 +114,17 @@ $("imp").onchange=function(){
 };
 Promise.all(["models","models_extra"].map(function(n){return fetch("engine/"+n+".json").then(function(r){return r.json()}).catch(function(){return[]})})).then(function(a){MODELS=a[0].concat(a[1]);$("mlist").innerHTML=MODELS.map(function(m){return '<option value="'+esc(m.name)+'">'}).join("");if(cur)detail()});
 list();
+// data přišla z archivu: obnovit zobrazení a nepřepsat rozepsané pole
+addEventListener("vmsync",function(e){
+ var a=[];try{a=JSON.parse(localStorage.getItem(KEY))||[]}catch(x){}
+ boats=a;
+ if(!cur){list();return}
+ var b=boats.filter(function(x){return x.id===cur.id})[0];
+ if(!b){cur=null;show(null);return}
+ cur=b;b.log=b.log||[];
+ document.querySelectorAll("[data-k]").forEach(function(el){if(el!==document.activeElement)el.value=b[el.dataset.k]||""});
+ detail();history();
+ if(e.detail.photos&&!document.querySelector(".pbig"))vmPhotos.show(b.id);
+});
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 </script></body></html>
