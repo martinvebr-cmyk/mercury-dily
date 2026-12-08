@@ -7,23 +7,24 @@ h3{margin:4px 0 6px;font-size:16px}small{color:#67748a}.t{border-top:1px solid #
 .t details{margin-top:4px;padding:2px 8px}summary{cursor:pointer;color:#1565c0;font-weight:700;padding:5px 0}
 .p{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid #eef2f7;padding:6px 0}
 button{border:0;border-radius:8px;background:#0a66c2;color:#fff;font-weight:700;padding:8px 10px;cursor:pointer;white-space:nowrap}.warn{background:#fff6e5;border:1px solid #f0d79a}</style>
-<script src="app.js" defer></script></head><body>
+<script src="app.js" defer></script><script src="naplne.js"></script></head><body>
 <header><a href="index.html">←</a><b>🔧 Servisní intervaly a díly</b></header><main>
 <div class="box"><label for="q">Napiš typ motoru (např. 115 efi, 4.3 mpi) nebo sériové číslo</label><input id="q" type="search" autocomplete="off" autocapitalize="characters" placeholder="115 efi nebo 1B123456"><div id="res" aria-live="polite"></div></div>
 <div class="box"><label>Typ pohonu<select id="typ"><option value="ob">Přívěsný čtyřtakt</option><option value="in">Vestavěný benzín + Z-pohon (MerCruiser)</option></select></label>
 <label>Motor (díly se vyberou z jeho katalogu)<select id="mot"></select></label>
 <div id="drvl"><label>Z-pohon (anody, impeller)<select id="drv"></select></label><label>Transom (manžety)<select id="tra"></select></label></div><div id="lnk"></div></div>
+<div id="info"></div>
 <div id="sum"></div>
 <div id="plan"></div>
 <div class="box warn"><small>Jde o obecný plán. Intervaly i úkony se liší podle modelu a sériového čísla, rozhoduje návod k motoru. Dvoutakty (např. OptiMax) tu nejsou. U dílů se víc variant zobrazuje podle sériového čísla, před objednáním ho ověř ve výkresu.</small></div>
 </main>
 <script>
 // [úkon, kategorie dílů]
-var PLAN={ob:[["Denně / před vyplutím",[["Hladina motorového oleje"],["Pojistka vypnutí motoru (lanyard)"],["Těsnost palivového systému"],["Upevnění motoru na zrcadle, volný chod řízení"],["Vrtule bez poškození"]]],
+var PLAN={ob:[["Po prvních 20 hodinách (záběh, jen nový motor)",[["Vyměnit motorový olej a filtr","olej"],["Vyměnit olej v převodovce"],["Zkontrolovat dotažení, těsnost, anody a vrtuli (některé návody 20h servis neuvádějí)"]]],["Denně / před vyplutím",[["Hladina motorového oleje"],["Pojistka vypnutí motoru (lanyard)"],["Těsnost palivového systému"],["Upevnění motoru na zrcadle, volný chod řízení"],["Vrtule bez poškození"]]],
 ["Po každé jízdě",[["Opláchnout motor sladkou vodou"],["Propláchnout chlazení (po slané nebo brakické vodě)"]]],
 ["Ročně nebo po 100 hodinách",[["Vyměnit motorový olej a olejový filtr","olej"],["Vyměnit olej v převodovce"],["Při netěsnosti převodovky: těsnicí sada","tesneni"],["Vyměnit filtry na sací straně paliva","palivo"],["Zkontrolovat anody","anody"],["Zkontrolovat termostat (po slané vodě)","termostat"],["Namazat drážky hřídele vrtule a hnací hřídele, mazací místa"],["Aditivum Quickleen do paliva (1× ročně)"],["Anti-seize na závity svíček"],["Dotažení spojů a upevnění motoru"],["Baterie a kontakty"]]],
 ["3 roky nebo 300 hodin",[["Vyměnit zapalovací svíčky","svicky"],["Vyměnit impeller vodního čerpadla","impeller"],["Vyměnit vysokotlaký palivový filtr (je-li)","palivo"],["Vyměnit řemen příslušenství (je-li)","remen"],["Hladina oleje trimu"],["Konektory kabeláže, silentbloky, seřízení lanek"]]]],
-in:[["Každé 2 měsíce nebo 50 hodin",[["Namazat hřídel vrtule a dotáhnout matici"],["Anody pohonu, vyměnit při 50 % úbytku","anody"]]],
+in:[["Po prvních 20 hodinách (záběh, jen nový motor)",[["Vyměnit motorový olej a filtr","olej"],["Vyměnit olej v Z-pohonu"]]],["Každé 2 měsíce nebo 50 hodin",[["Namazat hřídel vrtule a dotáhnout matici"],["Anody pohonu, vyměnit při 50 % úbytku","anody"]]],
 ["Ročně nebo po 100 hodinách",[["Vyměnit motorový olej a filtr","olej"],["Vyměnit olej v Z-pohonu"],["Vyměnit palivový filtr s odlučovačem vody","palivo"],["Zkontrolovat řemen","remen"],["Hladina a koncentrace chladicí kapaliny (uzavřený okruh)"],["Vyčistit odvětrání skříně, IAC a lapač plamene"],["Namazat spojku motoru a drážky hřídele vrtule"],["Dotáhnout spojení gimbal ringu a matici vrtule"],["Impeller (Alpha: v pohonu)","impeller"],["Manžety zkontrolovat, měnit asi po 3–5 letech","manzety"],["Baterie, kontakty, opravit lak"]]],
 ["3 roky nebo 300 hodin",[["Zkontrolovat souosost motoru a pohonu"],["Vyměnit PCV ventil","pcv"],["Zkontrolovat svíčky a kabely","svicky"],["Zkontrolovat termostat","termostat"]]],
 ["5 let nebo 500 hodin",[["Úkony podle návodu k motoru"]]]]};
@@ -62,6 +63,7 @@ function plan(){
  var typ=$("typ").value,slug=$("mot").value,drv=typ==="in"?$("drv").value:"",tra=typ==="in"?$("tra").value:"",my=++run,out={};
  $("drvl").hidden=typ!=="in";
  $("lnk").innerHTML=slug?'<a href="engine.html?model='+encodeURIComponent(slug)+'">Výkresy a všechny díly motoru ▸</a><br><a href="encyklopedie.html">Plnění oleje a hodnoty v Encyklopedii ▸</a>':"<small>Vyber motor a u úkonů se ukážou díly.</small>";
+ info(slug,typ);
  Promise.all([collect(slug,out),collect(drv,out),collect(tra,out)]).then(function(){
   if(my!==run)return;FOUND=out;
   var m=ALL.filter(function(x){return x.slug===slug})[0],rows=Object.keys(LAB).filter(function(k){return out[k]}).map(function(k){return '<div class="s"><b>'+LAB[k]+'</b><br>'+Object.keys(out[k]).map(function(c){return "<code>"+esc(c)+"</code>"}).join("")+"</div>"}).join("");
@@ -81,6 +83,22 @@ $("plan").onclick=function(e){
   if(ex)ex.qty++;else cart.push({num:c,name:x.name,price:PRICE[c]?PRICE[c].p:null,qty:1});
   localStorage.setItem("mercuryCart",JSON.stringify(cart));b.textContent="Přidáno ✓"}catch(err){b.textContent="Nešlo uložit"}
 };
+// náplně a hodnoty vybraného motoru
+var ENCV=null,ENCN={};
+fetch("encyklopedie.html").then(function(r){return r.text()}).then(function(t){
+ var a=t.indexOf("hodnoty:\x60")+9;ENCV=t.slice(a,t.indexOf("\x60.split",a)).split("\n").map(function(l){return l.split("|")});
+ var re=/"(\w+)":\["([^"]+)",/g,x;while((x=re.exec(t.slice(0,a))))ENCN[x[1]]=x[2];plan();
+}).catch(function(){});
+function info(slug,typ){
+ var m=ALL.filter(function(x){return x.slug===slug})[0];
+ if(!m){$("info").innerHTML="";return}
+ var f=vmFill(slug,m.name),tr=function(r){return '<div class="s"><small>'+esc(r[0])+'</small><br>'+esc(r[1])+'</div>'};
+ var h='<div class="box"><h3>Náplně</h3>'+(f.rows.length?f.rows.map(tr).join(""):"<small>Objem oleje pro tento motor nemám ověřený, podívej se do návodu.</small>")+'</div>';
+ if(typ==="in")h+='<div class="box"><h3>Olej v Z-pohonu</h3><small>bez monitoru / kulatý monitor / hranatý monitor</small>'+vmDrives.map(function(d){return tr([d[0],d[1]+" / "+d[2]+" / "+d[3]])}).join("")+'<small>Quicksilver High Performance Gear Lube</small></div>';
+ var blocks=(ENCV?f.enc:[]).map(function(k){var v=ENCV.filter(function(x){return x[0]===k});return v.length?'<details><summary>'+esc(ENCN[k]||k)+' ('+v.length+')</summary>'+v.map(function(x){return tr([x[2],x[3]])}).join("")+'</details>':""}).join("");
+ if(blocks)h+='<div class="box t"><h3>Technické hodnoty (svíčky, otáčky, tlaky, odpory)</h3><small>Zkontroluj, že řada odpovídá tvému motoru a sériovému číslu.</small>'+blocks+'</div>';
+ $("info").innerHTML=h;
+}
 function fill(){
  var ob=$("typ").value==="ob";
  $("mot").innerHTML='<option value="">– vyber motor –</option>'+ALL.filter(function(m){return ob?!/^(engines|drives|transom|mercruiser|outboard)-/.test(m.slug)&&/HP/i.test(m.name):/^engines-gas/.test(m.slug)}).map(function(m){return '<option value="'+esc(m.slug)+'">'+esc(m.name)+'</option>'}).join("");
