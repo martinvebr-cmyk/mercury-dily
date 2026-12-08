@@ -29,7 +29,7 @@ function motor(){
   return out.join("\n").slice(0,7000);
  }).catch(function(){return""});
 }
-var SYS="Jsi asistent v aplikaci Mercury Díly pro servis VebrMarine (lodní motory Mercury a MerCruiser). Odpovídej česky, stručně a prakticky, postup krok za krokem. Hodnoty a čísla dílů z údajů aplikace uváděj tak, jak jsou. Hodnoty, které v údajích nejsou, nevymýšlej; když čerpáš z obecných znalostí, řekni to a doporuč ověření v servisním manuálu podle sériového čísla. Piš prostý text bez tabulek a značek markdown. Upozorni na bezpečnostní rizika (palivo, výpary v motorovém prostoru, točící se vrtule).";
+var SYS="Jsi asistent v aplikaci Mercury app pro servis VebrMarine (lodní motory Mercury a MerCruiser). Odpovídej česky, stručně a prakticky, postup krok za krokem. Hodnoty a čísla dílů z údajů aplikace uváděj tak, jak jsou. Hodnoty, které v údajích nejsou, nevymýšlej; když čerpáš z obecných znalostí, řekni to a doporuč ověření v servisním manuálu podle sériového čísla. Piš prostý text bez tabulek a značek markdown. Upozorni na bezpečnostní rizika (palivo, výpary v motorovém prostoru, točící se vrtule).";
 function call(key,body,tries){
  return fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){
   if(!r.ok){var m=(j.error&&j.error.message)||"";throw new Error(r.status===401?"Klíč není platný. Zkontroluj ho v Nastavení asistenta.":r.status===429?"Příliš mnoho dotazů nebo vyčerpaný limit. Zkus to za chvíli.":/credit/i.test(m)?"Na účtu API není kredit. Dobij ho na platform.claude.com.":"Chyba služby ("+r.status+"): "+m)}
