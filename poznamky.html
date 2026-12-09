@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a2540"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="ikona-180.png"><link rel="icon" type="image/png" href="ikona-192.png"><title>Poznámky — Mercury app</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f4f6f9;color:#0a2540}
+header{background:#0a2540;color:#fff;padding:14px 16px}header a{color:#fff;text-decoration:none;font-size:20px;margin-right:8px}
+main{max-width:760px;margin:0 auto;padding:0 12px 40px}.box{background:#fff;border-radius:12px;padding:12px 14px;margin:10px 0;font-size:14px;line-height:1.5}
+button,.btn{margin:8px 6px 0 0;padding:11px 14px;border:0;border-radius:10px;background:#0a66c2;color:#fff;font-weight:700;font-size:14px;cursor:pointer;display:inline-block;text-decoration:none}
+.sec{background:#e9eef5!important;color:#0a2540!important}small{color:#67748a}
+textarea,select{width:100%;padding:10px 11px;border:1px solid #cfd8e3;border-radius:10px;font:16px inherit;font-family:inherit}textarea{min-height:76px;resize:vertical}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:6px 0}.chip{white-space:nowrap;padding:8px 13px;border-radius:20px;background:#e9eef5;color:#0a2540;font-size:13px;font-weight:600;border:0;margin:0;cursor:pointer}.chip.on{background:#0a66c2;color:#fff}
+.row{display:flex;gap:10px;align-items:flex-start;border-top:1px solid #eef2f7;padding:10px 0}.row:first-child{border-top:0}
+.row input[type=checkbox]{width:24px;height:24px;margin-top:2px;flex:none}.row .t{flex:1;white-space:pre-wrap;word-break:break-word}.row.done .t{text-decoration:line-through;color:#8a97a8}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;margin:4px 4px 0 0;background:#e9eef5}.tag.o{background:#e1efff;color:#0a4f99}.tag.u{background:#fff0d6;color:#8a5300}
+.mini{margin:0 0 0 4px;padding:6px 9px;font-size:13px;background:none;color:#67748a}.mic.on{background:#b3261e}
+</style>
+<script src="app.js" defer></script></head><body>
+<header><a href="index.html">←</a><b>📝 Poznámky a úkoly</b></header><main>
+<div class="box">
+ <textarea id="txt" placeholder="Co je potřeba objednat nebo udělat… (můžeš nadiktovat)" aria-label="Nová poznámka"></textarea>
+ <div class="chips" id="cats"></div>
+ <select id="boat" aria-label="Loď"><option value="">Bez lodě</option></select>
+ <button id="add">+ Přidat</button><button class="sec mic" id="mic" type="button">🎙 Diktovat</button>
+ <br><small id="hint">Diktovat jde i mikrofonem na klávesnici iPhonu a iPadu (vpravo dole u mezerníku).</small>
+</div>
+<div class="chips" id="filt"></div>
+<div class="box" id="list"></div>
+<div class="box"><button class="sec" id="copyo">Zkopírovat, co je k objednání</button><button class="sec" id="clr">Smazat hotové</button><br><small>Poznámky jsou uložené jen v tomto zařízení.</small></div>
+</main>
+<script>
+var KEY="vmNotes",CATS=[["o","Objednat"],["u","Udělat"],["j","Jiné"]],cat="o",flt="open",boats=[],notes=[];
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function load(){try{var a=JSON.parse(localStorage.getItem(KEY));notes=Array.isArray(a)?a:[]}catch(e){notes=[]}try{var b=JSON.parse(localStorage.getItem("vmBoats"));boats=Array.isArray(b)?b:[]}catch(e){boats=[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(notes))}catch(e){alert("Nepodařilo se uložit.")}}
+function bname(id){var b=boats.filter(function(x){return String(x.id)===String(id)})[0];return b?(b.name||"Bez jména"):""}
+function cz(ts){var d=new Date(ts);return d.getDate()+". "+(d.getMonth()+1)+". "+d.getFullYear()}
+function drawCats(){$("cats").innerHTML=CATS.map(function(c){return '<button type="button" class="chip'+(c[0]===cat?" on":"")+'" data-c="'+c[0]+'">'+c[1]+'</button>'}).join("")}
+var FL=[["open","Otevřené"],["o","Objednat"],["u","Udělat"],["j","Jiné"],["done","Hotové"],["all","Vše"]];
+function match(n){if(flt==="all")return true;if(flt==="done")return n.done;if(n.done)return false;return flt==="open"||n.cat===flt}
+function draw(){
+ $("filt").innerHTML=FL.map(function(f){var c=notes.filter(function(n){var o=flt;flt=f[0];var m=match(n);flt=o;return m}).length;return '<button type="button" class="chip'+(f[0]===flt?" on":"")+'" data-f="'+f[0]+'">'+f[1]+' ('+c+')</button>'}).join("");
+ var r=notes.filter(match).sort(function(a,b){return (a.done-b.done)||(b.ts-a.ts)});
+ $("list").innerHTML=r.length?r.map(function(n){var cn=CATS.filter(function(c){return c[0]===n.cat})[0];return '<div class="row'+(n.done?" done":"")+'"><input type="checkbox" data-d="'+n.id+'"'+(n.done?" checked":"")+' aria-label="Hotovo"><div class="t">'+esc(n.t)+'<br><span class="tag '+esc(n.cat)+'">'+esc(cn?cn[1]:"")+'</span>'+(n.boat?'<span class="tag">⛵ '+esc(bname(n.boat))+'</span>':"")+'<small>'+cz(n.ts)+'</small></div><button class="mini" data-e="'+n.id+'" aria-label="Upravit">✎</button><button class="mini" data-x="'+n.id+'" aria-label="Smazat">✕</button></div>'}).join(""):"<small>Tady zatím nic není.</small>";
+}
+function byId(id){return notes.filter(function(n){return String(n.id)===String(id)})[0]}
+$("cats").onclick=function(e){var b=e.target.closest("[data-c]");if(b){cat=b.dataset.c;drawCats()}};
+$("filt").onclick=function(e){var b=e.target.closest("[data-f]");if(b){flt=b.dataset.f;draw()}};
+$("add").onclick=function(){var t=$("txt").value.trim();if(!t){$("txt").focus();return}notes.push({id:Date.now(),t:t,cat:cat,boat:$("boat").value,done:false,ts:Date.now()});save();$("txt").value="";if(flt==="done")flt="open";draw()};
+$("list").onclick=function(e){
+ var d=e.target.closest("[data-d]");if(d){var n=byId(d.dataset.d);if(n){n.done=d.checked;save();draw()}return}
+ var x=e.target.closest("[data-x]");if(x){var n2=byId(x.dataset.x);if(n2&&confirm("Smazat poznámku?")){notes.splice(notes.indexOf(n2),1);save();draw()}return}
+ var ed=e.target.closest("[data-e]");if(ed){var n3=byId(ed.dataset.e);if(n3){var t=prompt("Upravit poznámku:",n3.t);if(t!==null&&t.trim()){n3.t=t.trim();save();draw()}}}
+};
+$("clr").onclick=function(){var k=notes.filter(function(n){return n.done}).length;if(!k){alert("Žádné hotové poznámky.");return}if(confirm("Smazat hotové poznámky ("+k+")?")){notes=notes.filter(function(n){return!n.done});save();draw()}};
+$("copyo").onclick=function(){var b=this,a=notes.filter(function(n){return!n.done&&n.cat==="o"});if(!a.length){alert("Nic k objednání.");return}var t=a.map(function(n){return "- "+n.t.replace(/\n/g," ")+(n.boat?" ("+bname(n.boat)+")":"")}).join("\n");(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent="Zkopírováno";setTimeout(function(){b.textContent="Zkopírovat, co je k objednání"},1800)}).catch(function(){prompt("Zkopíruj text:",t)})};
+// diktování hlasem (čeština); když ho prohlížeč nemá, zůstává diktování přes klávesnici
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,on=false;
+if(!SR){$("mic").hidden=true}
+$("mic").onclick=function(){
+ var b=this;if(on&&rec){rec.stop();return}
+ try{rec=new SR();rec.lang="cs-CZ";rec.interimResults=false;rec.continuous=false}catch(e){$("hint").textContent="Diktování v prohlížeči nejde, použij mikrofon na klávesnici.";return}
+ rec.onresult=function(ev){var s="";for(var i=ev.resultIndex;i<ev.results.length;i++)s+=ev.results[i][0].transcript;var t=$("txt");t.value=(t.value?t.value.replace(/\s*$/," "):"")+s.trim()};
+ rec.onerror=function(ev){$("hint").textContent=ev.error==="not-allowed"||ev.error==="service-not-allowed"?"Mikrofon není povolený. Povol ho v nastavení prohlížeče, nebo použij mikrofon na klávesnici.":"Diktování se nepodařilo ("+ev.error+"). Zkus mikrofon na klávesnici."};
+ rec.onend=function(){on=false;b.classList.remove("on");b.textContent="🎙 Diktovat"};
+ try{rec.start();on=true;b.classList.add("on");b.textContent="⏹ Poslouchám…"}catch(e){on=false}
+};
+load();
+$("boat").innerHTML='<option value="">Bez lodě</option>'+boats.map(function(b){return '<option value="'+esc(b.id)+'">'+esc(b.name||"Bez jména")+(b.owner?" · "+esc(b.owner):"")+'</option>'}).join("");
+drawCats();draw();
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body></html>
