@@ -12,7 +12,7 @@ function collect(slug,out){
    if(/tool/i.test(s.title)||(!jet&&/jet pump/i.test(s.title)))return;
    s.parts.forEach(function(p){
     var t=p.desc||"",head=t.split(/ --? ?\d{4} | PART NOTES| \d+ NSS | NS \d{4} /)[0].trim();
-    function add(k,num,name){if(!num||num==="NSS"||(k==="remen"&&/valve|camshaft|timing/i.test(s.title)))return;out[k]=out[k]||{};if(!out[k][num])out[k][num]={name:name,sheet:s.title}}
+    function add(k,num,name){if(!num||num==="NSS"||(k==="remen"&&/valve|camshaft|timing/i.test(s.title)))return;out[k]=out[k]||{};if(!out[k][num])out[k][num]={name:name,sheet:s.title,img:s.img,ref:p.ref}}
     Object.keys(CAT).forEach(function(k){if(CAT[k].test(head)||(k==="palivo"&&/^FILTER$/i.test(head)&&/fuel|carburet/i.test(s.title)))add(k,p.num,head)});
     NOTE.forEach(function(n){var m,re=new RegExp(n[1].source,"gi");while((m=re.exec(t)))if(/\d{4}/.test(m[1]))add(n[0],m[1],m[2])});
    });
