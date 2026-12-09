@@ -116,7 +116,7 @@ function init(){
    bk.querySelector("button").onclick=function(){try{localStorage.setItem("vmBackupSnooze",Date.now()+3*864e5)}catch(e){}bk.remove()};
    var hd2=document.querySelector("header");if(hd2)hd2.parentNode.insertBefore(bk,hd2.nextSibling);
   }}catch(e){}}
- var logo=new Image();logo.alt="logo";logo.onload=function(){n.querySelector(".vm-brand").prepend(logo)};logo.src="logo.png";
+ var logo=new Image();logo.alt="logo";logo.onload=function(){n.querySelector(".vm-brand").prepend(logo)};logo.src="ikona-192.png";
  if(page=="index.html"){var h=new Image();h.className="vm-hero";h.alt="";h.onload=function(){var hd=document.querySelector("header");hd.parentNode.insertBefore(h,hd.nextSibling)};h.src="hero.jpg"}
 }
 if(document.readyState=="loading")document.addEventListener("DOMContentLoaded",init);else init();
