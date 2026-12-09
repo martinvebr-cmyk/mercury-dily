@@ -1,0 +1,62 @@
+<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a2540"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="ikona-180.png"><link rel="icon" type="image/png" href="ikona-192.png"><title>Termíny servisu — Mercury app</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f4f6f9;color:#0a2540}
+header{background:#0a2540;color:#fff;padding:14px 16px}header a{color:#fff;text-decoration:none;font-size:20px;margin-right:8px}
+main{max-width:760px;margin:0 auto;padding:0 12px 40px}.box{background:#fff;border-radius:12px;padding:12px 14px;margin:10px 0;font-size:14px;line-height:1.5}
+button,.btn{margin:8px 6px 0 0;padding:11px 14px;border:0;border-radius:10px;background:#0a66c2;color:#fff;font-weight:700;font-size:14px;cursor:pointer;display:inline-block;text-decoration:none}
+.sec{background:#e9eef5!important;color:#0a2540!important}small{color:#67748a}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0}.chip{white-space:nowrap;padding:8px 13px;border-radius:20px;background:#e9eef5;color:#0a2540;font-size:13px;font-weight:600;border:0;margin:0;cursor:pointer}.chip.on{background:#0a66c2;color:#fff}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;margin:5px 4px 0 0;background:#e9eef5}.bad{background:#fbe9e7;color:#b3261e}.soon{background:#fff0d6;color:#8a5300}.ok{background:#e5f4ea;color:#0a7d3c}
+.warn{background:#fff6e5;border:1px solid #f0d79a}a.tel{color:#0a66c2;font-weight:600;text-decoration:none}</style>
+<script src="app.js" defer></script></head><body>
+<header><a href="index.html">←</a><b>📅 Termíny servisu</b></header><main>
+<div class="box"><small id="sum">Načítám…</small></div>
+<div class="chips" id="chips"></div>
+<div id="out"></div>
+<div class="box"><button id="all">Zkopírovat seznam k oslovení</button><br><small>Seznam obsahuje lodě po termínu a ty, kterým termín brzy vyprší (u právě zobrazeného filtru). Je v něm jméno lodě, majitel, telefon a termíny.</small></div>
+<div class="box warn"><small>Termíny se počítají z toho, co je zapsané v Evidenci lodí: roční servis po roce nebo 100 h, velký po třech letech nebo 300 h. Zazimování se hledá od 1. září.</small></div>
+</main>
+<script>
+var TYPES=["Roční servis / 100 h","Velký servis 3 roky / 300 h","Zazimování","Odzimování","Oprava","Jiné","Záběhový servis 20 h"];
+var $=function(i){return document.getElementById(i)},esc=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+var boats=[];try{var a=JSON.parse(localStorage.getItem("vmBoats"));if(Array.isArray(a))boats=a}catch(e){}
+var iso=function(d){return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)},cz=function(d){return d?d.split("-").reverse().join(". "):""};
+function due(b,types,years,hrs,label){
+ var r=(b.log||[]).filter(function(x){return types.indexOf(x.type)>=0&&x.date}).sort(function(x,y){return y.date.localeCompare(x.date)})[0];
+ if(!r)return{c:"",rank:1,t:label+": zatím bez záznamu"};
+ var d=new Date(r.date+"T12:00");d.setFullYear(d.getFullYear()+years);
+ var days=Math.round((d-new Date())/864e5),has=r.hours!==""&&r.hours!=null,at=has?+r.hours+hrs:null,left=has&&b.hours?at-b.hours:null;
+ var c=days<0||(left!==null&&left<=0)?"bad":days<=45||(left!==null&&left<=10)?"soon":"ok";
+ return{c:c,rank:c==="bad"?3:c==="soon"?2:0,t:label+": do "+cz(iso(d))+(at!==null?" nebo "+at+" h":"")+(c==="bad"?" – PO TERMÍNU":"")};
+}
+function dues(b){return[due(b,[TYPES[0],TYPES[1]],1,100,"Roční"),due(b,[TYPES[1]],3,300,"Velký")]}
+var now=new Date(),seasonStart=(now.getMonth()>=8?now.getFullYear():now.getFullYear()-1)+"-09-01";
+function noWinter(b){return!(b.log||[]).some(function(x){return x.type===TYPES[2]&&x.date>=seasonStart})}
+function rank(b){return Math.max.apply(null,dues(b).map(function(d){return d.rank}))}
+var FILTERS=[["all","Vše",function(){return true}],["bad","Po termínu",function(b){return rank(b)===3}],["soon","Brzy",function(b){return rank(b)===2}],["none","Bez záznamu",function(b){return dues(b).some(function(d){return d.c===""})}],["wint","Bez zazimování",noWinter]];
+var cur="bad";
+function name(b){return b.name||"Bez jména"}
+function remind(b){
+ var d=dues(b).filter(function(x){return x.c}).map(function(x){return "- "+x.t.replace(" – PO TERMÍNU"," (po termínu)")});
+ return "Dobrý den,\nrádi bychom s vámi domluvili servis lodě "+(b.name||"")+(b.motor?" (motor "+b.motor+")":"")+".\n"+(d.length?"Termíny servisu:\n"+d.join("\n")+"\n":"")+"Ozvěte se prosím, kdy se vám to hodí.\nDěkujeme, VebrMarine";
+}
+function shown(){var f=FILTERS.filter(function(x){return x[0]===cur})[0];return boats.filter(f[2]).sort(function(x,y){return rank(y)-rank(x)||name(x).localeCompare(name(y),"cs")})}
+function draw(){
+ $("sum").textContent=boats.length?"Lodí v evidenci: "+boats.length+" · po termínu: "+boats.filter(FILTERS[1][2]).length+" · brzy: "+boats.filter(FILTERS[2][2]).length:"V Evidenci lodí zatím nic není. Termíny se tu objeví, jakmile zapíšeš lodě a servisy.";
+ $("chips").innerHTML=FILTERS.map(function(f){return '<button class="chip'+(f[0]===cur?" on":"")+'" data-f="'+f[0]+'">'+f[1]+' ('+boats.filter(f[2]).length+')</button>'}).join("");
+ var r=shown();
+ $("out").innerHTML=r.length?r.map(function(b){
+  var tags=dues(b).map(function(d){return '<span class="tag '+d.c+'">'+esc(d.t)+'</span>'}).join("")+(noWinter(b)?'<span class="tag">Zazimování od 1. 9. nezapsáno</span>':"");
+  return '<div class="box"><b>'+esc(name(b))+'</b>'+(b.owner?" · "+esc(b.owner):"")+'<br><small>'+esc([b.motor,b.hours&&b.hours+" h"].filter(Boolean).join(" · "))+'</small>'+(b.phone?'<br><a class="tel" href="tel:'+esc(b.phone.replace(/[^\d+]/g,""))+'">'+esc(b.phone)+'</a>':"")+'<br>'+tags+'<br><a class="btn" href="lode.html?boat='+encodeURIComponent(b.id)+'">Otevřít loď</a><button class="sec" data-r="'+esc(b.id)+'">Zkopírovat připomínku</button></div>'}).join(""):'<div class="box"><small>V tomto filtru nic není.</small></div>';
+}
+$("chips").onclick=function(e){var b=e.target.closest("[data-f]");if(b){cur=b.dataset.f;draw()}};
+function copy(t,btn,label){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){btn.textContent="Zkopírováno";setTimeout(function(){btn.textContent=label},1800)}).catch(function(){prompt("Zkopíruj text:",t)})}
+$("out").onclick=function(e){var b=e.target.closest("[data-r]");if(!b)return;var x=boats.filter(function(y){return String(y.id)===b.dataset.r})[0];if(x)copy(remind(x),b,"Zkopírovat připomínku")};
+$("all").onclick=function(){
+ var r=shown().filter(function(b){return rank(b)>=2||cur==="wint"||cur==="none"});
+ if(!r.length){alert("V tomto filtru není nikdo k oslovení.");return}
+ copy(r.map(function(b){return name(b)+(b.owner?" – "+b.owner:"")+(b.phone?" – "+b.phone:"")+"\n"+dues(b).filter(function(d){return d.c}).map(function(d){return "  "+d.t}).join("\n")}).join("\n\n"),this,"Zkopírovat seznam k oslovení");
+};
+if(!boats.some(FILTERS[1][2]))cur=boats.some(FILTERS[2][2])?"soon":"all";
+draw();
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script></body></html>
