@@ -42,6 +42,13 @@
   .quick{display:flex;flex-wrap:wrap;gap:8px}
   .quick button{border:1px solid #d5dce6;background:#fff;color:var(--navy);border-radius:20px;padding:10px 15px;font:600 14px inherit;cursor:pointer}
 .add{margin-top:8px;border:0;background:#0a66c2;color:#fff;border-radius:10px;padding:8px 14px;font-size:18px;cursor:pointer}.add.ok{background:#0a7d3c}.cartchip{margin-left:auto;border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:10px;padding:7px 11px;font-size:14px;font-weight:700;cursor:pointer}.cov{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30;display:none}.cov.on{display:block}.cartp{position:fixed;right:0;top:0;bottom:0;width:min(440px,92vw);background:#fff;z-index:31;transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column;color:#0a2540}.cartp.on{transform:none}.cph{background:#0a2540;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;font-weight:700}.cph button{background:none;border:0;color:#fff;font-size:22px;cursor:pointer}.cpi{flex:1;overflow:auto;padding:8px 12px}.cpr{display:flex;gap:8px;align-items:center;border-bottom:1px solid #eef2f7;padding:9px 0;font-size:14px}.cpr .nm{flex:1}.cpr small{color:#67748a;font-family:ui-monospace,Menlo,monospace}.cpr button{border:0;background:#e9eef5;border-radius:8px;width:32px;height:32px;font-size:16px;cursor:pointer}.cpf{padding:12px;border-top:1px solid #e3e8ef;display:flex;gap:8px}.cpf button{flex:1;padding:12px;border:0;border-radius:10px;font-weight:700;cursor:pointer;background:#0a7d3c;color:#fff}.cpf button.cl{background:#fbe9e7;color:#b3261e}
+.fit{margin-top:8px;border:1px solid #0a66c2;background:#fff;color:#0a66c2;border-radius:10px;padding:6px 11px;font-size:13px;font-weight:600;cursor:pointer}
+.fitov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.fitp{background:#fff;width:100%;max-width:560px;max-height:82vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column;overflow:hidden}
+.fith{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:13px 15px;border-bottom:1px solid #e3e8ef;font-weight:700;font-size:14px}.fith button{border:0;background:none;font-size:20px;cursor:pointer}
+.fitn{padding:8px 15px;font-size:12.5px;color:#5b6b7e}
+.fitq{box-sizing:border-box;width:calc(100% - 30px);margin:0 15px 8px;padding:9px 11px;border:1px solid #cfd8e3;border-radius:9px;font-size:15px}
+.fitl{overflow:auto;padding:0 15px 18px}.fitl a{display:block;padding:10px 4px;border-bottom:1px solid #eef1f5;color:#0a66c2;text-decoration:none;font-size:14px}
 </style>
 <script src="app.js" defer></script></head>
 <body>
@@ -94,6 +101,7 @@ function render(term){
         <div class="name">${esc(x.n)} ${x.m=="R"?'<span class="mtag rec">Recmar · aftermarket</span>':'<span class="mtag orig">Mercury · originál</span>'}</div>
         <div class="code">${esc(x.c)}</div>
         <div class="sub">${x.v!=null?"VO bez DPH: "+fmt(x.v):""}</div>
+        ${fitOf(x.c)?'<button type="button" class="fit" data-i="'+i+'">🔧 Pro které motory ('+fitOf(x.c).length+') ▸</button>':''}
       </div>
       <div class="price">
         <div class="sell">${fmt(x.p)}</div>
@@ -123,6 +131,23 @@ list.addEventListener("click",function(e){
  if(ex)ex.qty++;else a.push({num:x.c,name:x.m=="R"?x.n+" (Recmar)":x.n,price:x.p,qty:1});
  if(cartSet(a)){b.classList.add("ok");b.textContent="✓ "+(ex?ex.qty:1)+"×";setTimeout(function(){b.classList.remove("ok");b.textContent="🛒"},1200)}
 });
+// které motory používají daný díl (index z výkresů, načte se na pozadí)
+let IDX=null;
+function fitOf(c){return IDX&&IDX.p[(c||"").trim().toUpperCase()]||null}
+fetch("engine/dily_index.json?v=1").then(r=>r.json()).then(j=>{IDX=j;if(q.value.trim())render(q.value)}).catch(()=>{});
+function fitOpen(x){
+ var ids=fitOf(x.c);if(!ids)return;
+ var ms=ids.map(function(i){return IDX.m[i]}).sort(function(a,b){return a[1].localeCompare(b[1],"cs",{numeric:true})});
+ var ov=document.createElement("div");ov.className="fitov";
+ ov.innerHTML='<div class="fitp"><div class="fith"><span>'+esc(x.c)+' — '+esc(x.n)+'</span><button type="button" class="fitx">✕</button></div><div class="fitn">Díl je ve výkresech u '+ms.length+' modelů. Klepnutím otevřeš výkres a díl se zvýrazní.</div><input class="fitq" type="search" placeholder="Filtrovat motor, např. 115 nebo Verado…"><div class="fitl"></div></div>';
+ var fl=ov.querySelector(".fitl"),fq=ov.querySelector(".fitq");
+ function draw(){var t=norm(fq.value.trim());fl.innerHTML=ms.filter(function(m){return !t||norm(m[1]).indexOf(t)>=0}).map(function(m){return '<a href="engine.html?model='+encodeURIComponent(m[0])+'&part='+encodeURIComponent(x.c)+'">'+esc(m[1])+'</a>'}).join("")||'<div class="empty">Nic nenalezeno.</div>'}
+ fq.oninput=draw;draw();
+ function close(){ov.remove()}
+ ov.onclick=function(e){if(e.target===ov)close()};ov.querySelector(".fitx").onclick=close;
+ document.body.appendChild(ov);
+}
+list.addEventListener("click",function(e){var b=e.target.closest(".fit");if(!b)return;var x=CUR[+b.dataset.i];if(x)fitOpen(x)});
 cartCnt();
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 </script>
