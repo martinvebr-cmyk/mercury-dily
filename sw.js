@@ -1,5 +1,5 @@
-const CACHE="mercury-dily-v32";
-const ASSETS=["./","index.html","motory.html","engine.html","diagnostika.html","encyklopedie.html","vrtule.html","zakazky.html","lode.html","prehled.html","servis.html","app.js","roky.js","naplne.js","testy.js","fotky.js","sync.js","asistent.js","hledani.js","data.json?v=8","manifest.json","icon.svg","ikona-mercury.png","ikona-180.png","ikona-192.png","ikona-512.png"];
+const CACHE="mercury-dily-v33";
+const ASSETS=["./","index.html","motory.html","engine.html","diagnostika.html","encyklopedie.html","vrtule.html","zakazky.html","lode.html","prehled.html","poznamky.html","servis.html","app.js","roky.js","naplne.js","testy.js","fotky.js","sync.js","asistent.js","hledani.js","data.json?v=8","manifest.json","icon.svg","ikona-mercury.png","ikona-180.png","ikona-192.png","ikona-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));self.skipWaiting();});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))));self.clients.claim();});
 self.addEventListener("fetch",e=>{
