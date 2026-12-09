@@ -41,21 +41,25 @@
   .home h2{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:22px 4px 10px}
   .quick{display:flex;flex-wrap:wrap;gap:8px}
   .quick button{border:1px solid #d5dce6;background:#fff;color:var(--navy);border-radius:20px;padding:10px 15px;font:600 14px inherit;cursor:pointer}
+.add{margin-top:8px;border:0;background:#0a66c2;color:#fff;border-radius:10px;padding:8px 14px;font-size:18px;cursor:pointer}.add.ok{background:#0a7d3c}.cartchip{margin-left:auto;border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:10px;padding:7px 11px;font-size:14px;font-weight:700;cursor:pointer}.cov{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30;display:none}.cov.on{display:block}.cartp{position:fixed;right:0;top:0;bottom:0;width:min(440px,92vw);background:#fff;z-index:31;transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column;color:#0a2540}.cartp.on{transform:none}.cph{background:#0a2540;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;font-weight:700}.cph button{background:none;border:0;color:#fff;font-size:22px;cursor:pointer}.cpi{flex:1;overflow:auto;padding:8px 12px}.cpr{display:flex;gap:8px;align-items:center;border-bottom:1px solid #eef2f7;padding:9px 0;font-size:14px}.cpr .nm{flex:1}.cpr small{color:#67748a;font-family:ui-monospace,Menlo,monospace}.cpr button{border:0;background:#e9eef5;border-radius:8px;width:32px;height:32px;font-size:16px;cursor:pointer}.cpf{padding:12px;border-top:1px solid #e3e8ef;display:flex;gap:8px}.cpf button{flex:1;padding:12px;border:0;border-radius:10px;font-weight:700;cursor:pointer;background:#0a7d3c;color:#fff}.cpf button.cl{background:#fbe9e7;color:#b3261e}
 </style>
 <script src="app.js" defer></script></head>
 <body>
 <header>
-  <div class="brand"><img src="ikona-192.png" alt="Mercury" style="width:28px;height:28px;border-radius:6px;vertical-align:middle;margin-right:6px">Mercury app <small>Jacht servis Vebr</small></div>
+  <div class="brand"><img src="ikona-192.png" alt="Mercury" style="width:28px;height:28px;border-radius:6px;vertical-align:middle;margin-right:6px">Mercury app <small>Jacht servis Vebr</small><button class="cartchip" id="cartbtn" type="button">🛒 <span id="cnt">0</span></button></div>
   <div class="searchwrap">
     <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Zadej kód dílu nebo název…">
   </div>
 </header>
 <div class="meta" id="meta">Načítám databázi…</div>
 <div class="list" id="list"></div>
+<div class="cov" id="cov"></div>
+<div class="cartp" id="cartp"><div class="cph"><span>🛒 Košík objednávky</span><button type="button" id="cclose">✕</button></div><div class="cpi" id="cpi"></div><div class="cpf"><button type="button" id="ccopy">📋 Kopírovat seznam</button><button type="button" class="cl" id="cclear">Vymazat</button></div></div>
 
 <script>
 let DATA=[], norm=s=>(s||"").toString().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
 const fmt=n=> n==null? "na dotaz" : n.toLocaleString("cs-CZ")+" Kč";
+let CUR=[];
 const list=document.getElementById("list"), meta=document.getElementById("meta"), q=document.getElementById("q");
 
 fetch("data.json?v=8").then(r=>r.json()).then(d=>{
@@ -83,7 +87,8 @@ function render(term){
   }
   meta.textContent = term ? res.length.toLocaleString("cs-CZ")+" výsledků" : DATA.length.toLocaleString("cs-CZ")+" dílů v databázi";
   if(!res.length){ list.innerHTML='<div class="empty">Nic nenalezeno pro „'+esc(term)+'".<br>Zkus jiný kód nebo část názvu.</div>'; return; }
-  list.innerHTML = res.slice(0,80).map(x=>`
+  CUR=res.slice(0,80);
+  list.innerHTML = CUR.map((x,i)=>`
     <div class="card">
       <div>
         <div class="name">${esc(x.n)} ${x.m=="R"?'<span class="mtag rec">Recmar · aftermarket</span>':'<span class="mtag orig">Mercury · originál</span>'}</div>
@@ -92,11 +97,33 @@ function render(term){
       </div>
       <div class="price">
         <div class="sell">${fmt(x.p)}</div>
+        <button type="button" class="add" data-i="${i}" aria-label="Přidat do košíku">🛒</button>
       </div>
     </div>`).join("") + (res.length>80?'<div class="empty">…a dalších '+(res.length-80)+'. Upřesni hledání.</div>':'');
 }
 function esc(s){return (s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
 let t; q.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>render(q.value),120);});
+// košík sdílený s výkresy a servisem (klíč mercuryCart)
+function cartGet(){try{var a=JSON.parse(localStorage.getItem("mercuryCart"));return Array.isArray(a)?a:[]}catch(e){return[]}}
+function cartSet(a){try{localStorage.setItem("mercuryCart",JSON.stringify(a))}catch(e){alert("Košík se nepodařilo uložit.");return false}cartCnt();if(document.getElementById("cartp").classList.contains("on"))cartDraw();return true}
+function cartCnt(){document.getElementById("cnt").textContent=cartGet().reduce(function(s,x){return s+(+x.qty||0)},0)}
+function cartDraw(){
+ var a=cartGet(),el=document.getElementById("cpi");
+ el.innerHTML=a.length?a.map(function(x,i){return '<div class="cpr"><div class="nm">'+esc(x.name||"")+'<br><small>'+esc(x.num)+'</small></div><button type="button" data-d="-1" data-i="'+i+'">−</button><b>'+x.qty+'</b><button type="button" data-d="1" data-i="'+i+'">+</button></div>'}).join(""):'<div class="empty">Košík je prázdný.<br>U dílů klepni na 🛒.</div>';
+}
+function cartOpen(){cartDraw();document.getElementById("cov").classList.add("on");document.getElementById("cartp").classList.add("on")}
+function cartClose(){document.getElementById("cov").classList.remove("on");document.getElementById("cartp").classList.remove("on")}
+document.getElementById("cartbtn").onclick=cartOpen;document.getElementById("cov").onclick=cartClose;document.getElementById("cclose").onclick=cartClose;
+document.getElementById("cpi").onclick=function(e){var b=e.target.closest("button[data-d]");if(!b)return;var a=cartGet(),i=+b.dataset.i;if(!a[i])return;a[i].qty+=+b.dataset.d;if(a[i].qty<=0)a.splice(i,1);cartSet(a)};
+document.getElementById("cclear").onclick=function(){if(confirm("Vymazat celý košík?"))cartSet([])};
+document.getElementById("ccopy").onclick=function(){var a=cartGet(),b=this;if(!a.length)return;var t=a.map(function(x){return x.num+"\tx"+x.qty+"\t"+(x.name||"")}).join("\n")+"\n\nCelkem položek: "+a.reduce(function(s,x){return s+x.qty},0);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent="Zkopírováno";setTimeout(function(){b.textContent="📋 Kopírovat seznam"},1500)}).catch(function(){prompt("Zkopíruj seznam:",t)})};
+list.addEventListener("click",function(e){
+ var b=e.target.closest(".add");if(!b)return;var x=CUR[+b.dataset.i];if(!x)return;
+ var a=cartGet(),ex=a.filter(function(i){return i.num===x.c})[0];
+ if(ex)ex.qty++;else a.push({num:x.c,name:x.m=="R"?x.n+" (Recmar)":x.n,price:x.p,qty:1});
+ if(cartSet(a)){b.classList.add("ok");b.textContent="✓ "+(ex?ex.qty:1)+"×";setTimeout(function(){b.classList.remove("ok");b.textContent="🛒"},1200)}
+});
+cartCnt();
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 </script>
 </body>
