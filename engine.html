@@ -57,6 +57,7 @@
 <header>
   <a class="back" href="motory.html" title="Zpět">←</a>
   <div class="brand"><span id="mname">Motor</span><small>Mercury app · Jacht servis Vebr</small></div>
+  <a class="cartbtn" id="svc" href="servis.html" style="margin-right:6px;text-decoration:none;display:inline-block" title="Servisní plán, postupy a náplně">🔧 Servis</a>
   <button class="cartbtn" id="fav" style="margin-right:6px" title="Oblíbený motor">☆</button>
   <button class="cartbtn" onclick="openCart()">🛒 Košík (<span id="cnt">0</span>)</button>
 </header>
@@ -80,6 +81,7 @@
 const slug=new URLSearchParams(location.search).get("model")||"";
 if(!slug)location.replace("motory.html");
 const base="engine/"+slug+"/";
+document.getElementById("svc").href="servis.html?model="+encodeURIComponent(slug);
 let M=null, cur=0, PRICE={};   // PRICE: kód -> RRP (100% ceník)
 let CART=JSON.parse(localStorage.getItem("mercuryCart")||"[]");
 const fmt=n=> n==null?'<span class="dash">na dotaz</span>': n.toLocaleString("cs-CZ")+" Kč";
