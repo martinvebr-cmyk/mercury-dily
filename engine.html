@@ -91,7 +91,11 @@ const esc=s=>(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"
 fetch("data.json?v=8").then(r=>r.json()).then(d=>{d.forEach(x=>PRICE[x.c]=x.p);}).catch(()=>{});
 // Recmar alternativy (OEM -> {c,n,p})
 let ALT={};
-fetch("engine/recmar_alt.json?v=8").then(r=>r.json()).then(d=>{ALT=d; if(M)show(cur);}).catch(()=>{});
+fetch("engine/recmar_alt.json?v=8").then(r=>r.json()).then(d=>{ALT=d; if(M){show(cur);goPart();}}).catch(()=>{});
+// ?part=KÓD – otevře výkres s daným dílem a zvýrazní řádek
+var PART=(new URLSearchParams(location.search).get("part")||"").trim().toUpperCase(),PDONE=false;
+function goPart(){if(!PART||PDONE||!M)return;for(var i=0;i<M.sheets.length;i++){var ps=M.sheets[i].parts;for(var j=0;j<ps.length;j++){var al=ALT[ps[j].num];if((ps[j].num||"").trim().toUpperCase()==PART||(al&&al.c.trim().toUpperCase()==PART)){PDONE=true;show(i);return}}}}
+function hlPart(){var c=document.querySelectorAll("#tbl td.code");for(var k=0;k<c.length;k++){if(c[k].textContent.trim().toUpperCase()==PART){var tr=c[k].parentNode;tr.style.background="#fff3b0";tr.scrollIntoView({block:"center"});return}}}
 
 // oblíbené a naposledy otevřené motory (jen v tomto zařízení)
 const lsGet=k=>{try{const a=JSON.parse(localStorage.getItem(k));return Array.isArray(a)?a:[]}catch(e){return[]}};
@@ -109,7 +113,7 @@ fetch(base+"model.json").then(r=>r.json()).then(d=>{
   if(slugIsV12()){const w=document.createElement("div");w.style.cssText="background:#fff6e5;border-bottom:1px solid #f0d79a;padding:10px 14px;font-size:13px";w.textContent="Pozor: k motoru V12 patří jen asi prvních 58 výkresů. Další jsou v datech přimíchané z jiných motorů (elektrické, starší dvoutakty) – neobjednávej z nich díly pro V12.";document.getElementById("sheets").before(w);}
   document.getElementById("sheets").innerHTML=d.sheets.map((s,i)=>
     `<button class="chip${i==0?' on':''}" onclick="show(${i})">${esc(s.title)}</button>`).join("");
-  show(0); updCnt();
+  show(0); updCnt(); goPart();
 });
 
 function priceOf(p){ return (p.num in PRICE)?PRICE[p.num]:(p.price!=null?p.price:null); }
@@ -128,6 +132,7 @@ function show(i){
     }).join("")+
     `</tbody></table>`;
   window.scrollTo(0,0);
+  if(PDONE)setTimeout(hlPart,0);
 }
 function addPart(idx){
   const p=M.sheets[cur].parts[idx];
