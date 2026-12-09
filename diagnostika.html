@@ -150,10 +150,13 @@ const noteHtml=p=>{const n=NOTES[p[1]]||{};return `<h4>Moje poznámky z praxe</h
 const li=s=>s[0]=="+"?`<li>${esc(s.slice(1))} <span class="add">doplněno</span></li>`:`<li>${esc(s)}</li>`;
 let cat="";
 const q=document.getElementById("q");
+const INR=/MerCruiser|Alpha|Bravo|vestav|Z-pohon|sterndrive/i,OBR=/Verado|OptiMax|dvoutakt|FourStroke|přívěs|outboard/i;
+function okT(p){let A=null;try{A=JSON.parse(localStorage.getItem("vmActive")||"null")}catch(e){}if(!A)return true;const s=JSON.stringify(p);return A.inb?(!OBR.test(s)||INR.test(s)):(!INR.test(s)||OBR.test(s))}
+window.vmRender=function(){render()};
 function render(){
   const toks=norm(q.value.trim()).split(/\s+/).filter(Boolean);
   const hit=t=>toks.every(x=>norm(t).includes(x));
-  const res=P.filter(p=>(!cat||p[0]==cat)&&hit([CATS[p[0]],p[1],p[2],...p[3],...p[4],...(T[p[1]]||[]),NOTES[p[1]]?(NOTES[p[1]].t||"")+" "+(NOTES[p[1]].l||""):""].join(" ")));
+  const res=P.filter(p=>okT(p)&&(!cat||p[0]==cat)&&hit([CATS[p[0]],p[1],p[2],...p[3],...p[4],...(T[p[1]]||[]),NOTES[p[1]]?(NOTES[p[1]].t||"")+" "+(NOTES[p[1]].l||""):""].join(" ")));
   let html=res.map(p=>`<details${res.length==1?" open":""}><summary>${esc(p[1])}${NOTES[p[1]]?" 📝":""}<small>${CATS[p[0]]} · ${esc(p[2])}</small></summary><div class="body">`+
     (p[3].length?`<h4>Možné příčiny</h4><ul>${p[3].map(li).join("")}</ul>`:"")+
     `<h4>Jak to vyřešit</h4><ol>${p[4].map(li).join("")}</ol>`+
