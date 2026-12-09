@@ -21,7 +21,8 @@ button:active{transform:scale(.98)}
 .vm-hero{display:block;width:100%;max-height:260px;object-fit:cover}
 .toast{bottom:90px!important}
 .vm-work{display:flex;gap:8px;padding:10px 12px 0;max-width:1100px;margin:0 auto}
-.vm-work a{flex:1;text-align:center;background:#0a66c2;color:#fff;text-decoration:none;font-weight:700;font-size:14px;border-radius:11px;padding:12px 4px}
+.vm-work a{flex:1;text-align:center;background:#0a66c2;color:#fff;text-decoration:none;font-weight:700;font-size:13px;border-radius:11px;padding:12px 2px}
+.vm-bk{max-width:1100px;margin:10px 12px 0;padding:10px 12px;background:#fff6e5;border:1px solid #f0d79a;border-radius:10px;font-size:13px;color:#0a2540;line-height:1.45}.vm-bk button{margin-left:8px;border:0;background:#e9eef5;border-radius:8px;padding:6px 10px;font-weight:600;color:#0a2540;cursor:pointer}@media(min-width:1124px){.vm-bk{margin-left:auto;margin-right:auto}}
 .vm-nav button{width:auto;margin:0;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;border-radius:0;background:none;color:#c2571b;font-weight:700;font-size:11px;font-family:inherit;padding:0;cursor:pointer}
 .vm-back{position:fixed;inset:0;z-index:60;background:rgba(5,13,23,.55);display:flex;align-items:flex-end;justify-content:center}
 .vm-back[hidden]{display:none}
@@ -105,7 +106,16 @@ function init(){
  document.body.insertBefore(n,document.body.firstChild);
  ask(n.querySelector(".vm-ask"));
  if(page!="lode.html"&&localStorage.getItem("vmSync")){var y=document.createElement("script");y.src="sync.js";document.head.appendChild(y)}
- if(page=="index.html"||page=="motory.html"){var z=document.createElement("div");z.className="vm-work";z.innerHTML='<a href="lode.html">🚤 Lodě</a><a href="servis.html">🔧 Servis</a><a href="zakazky.html">📋 Zakázky</a>';var hd=document.querySelector("header");hd.parentNode.insertBefore(z,hd.nextSibling)}
+ if(page=="index.html"||page=="motory.html"){var z=document.createElement("div");z.className="vm-work";z.innerHTML='<a href="lode.html">🚤 Lodě</a><a href="servis.html">🔧 Servis</a><a href="zakazky.html">📋 Zakázky</a><a href="prehled.html">📅 Termíny</a>';var hd=document.querySelector("header");hd.parentNode.insertBefore(z,hd.nextSibling)}
+ if(["index.html","motory.html","lode.html","zakazky.html","prehled.html"].indexOf(page)>=0){try{
+  var nb=0,nj=0;try{nb=(JSON.parse(localStorage.getItem("vmBoats"))||[]).length}catch(e){}try{nj=(JSON.parse(localStorage.getItem("vmJobs"))||[]).length}catch(e){}
+  var last=+localStorage.getItem("vmBackupAt")||0,snz=+localStorage.getItem("vmBackupSnooze")||0,now=Date.now();
+  if((nj||(nb&&!localStorage.getItem("vmSync")))&&now-last>14*864e5&&now>snz){
+   var days=last?Math.floor((now-last)/864e5):0,bk=document.createElement("div");bk.className="vm-bk";
+   bk.innerHTML="💾 "+(last?"Poslední záloha je stará "+days+" dní.":"Zálohu lodí a zakázek jsi zatím neukládal.")+' Ulož ji v <a href="lode.html">Evidenci lodí</a> a v <a href="zakazky.html">Zakázkách</a> (tlačítko Uložit zálohu).<button type="button">Připomenout za 3 dny</button>';
+   bk.querySelector("button").onclick=function(){try{localStorage.setItem("vmBackupSnooze",Date.now()+3*864e5)}catch(e){}bk.remove()};
+   var hd2=document.querySelector("header");if(hd2)hd2.parentNode.insertBefore(bk,hd2.nextSibling);
+  }}catch(e){}}
  var logo=new Image();logo.alt="logo";logo.onload=function(){n.querySelector(".vm-brand").prepend(logo)};logo.src="logo.png";
  if(page=="index.html"){var h=new Image();h.className="vm-hero";h.alt="";h.onload=function(){var hd=document.querySelector("header");hd.parentNode.insertBefore(h,hd.nextSibling)};h.src="hero.jpg"}
 }
