@@ -7,7 +7,7 @@ input,select,textarea{width:100%;padding:10px;border:1px solid #d5dce6;border-ra
 button,.btn{margin:8px 6px 0 0;padding:11px 14px;border:0;border-radius:10px;background:#0a66c2;color:#fff;font-weight:700;font-size:14px;cursor:pointer;display:inline-block;text-decoration:none}
 .sec{background:#e9eef5!important;color:#0a2540!important}.del{background:#fbe9e7!important;color:#b3261e!important}
 .boat{cursor:pointer}small{color:#67748a}h3{margin:4px 0 8px;font-size:15px}.r{border-top:1px solid #eef2f7;padding:8px 0}
-.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;margin-top:5px;background:#e9eef5}.bad{background:#fbe9e7;color:#b3261e}.soon{background:#fff0d6;color:#8a5300}.ok{background:#e5f4ea;color:#0a7d3c}.warn{background:#fff6e5;border:1px solid #f0d79a}</style>
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;margin-top:5px;background:#e9eef5}.bad{background:#fbe9e7;color:#b3261e}.soon{background:#fff0d6;color:#8a5300}.ok{background:#e5f4ea;color:#0a7d3c}.warn{background:#fff6e5;border:1px solid #f0d79a}#mot:empty{display:none}#mot{margin-top:10px;border-top:1px solid #eef2f7;padding-top:8px}.mt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.mt a{margin:0;text-align:center}</style>
 <style>#pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:8px}#pgrid .ph{display:block;align-self:start;padding:0;margin:0;background:none;color:inherit;text-align:left;min-width:0;white-space:normal}#pgrid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;display:block}#pgrid small{display:block;font-weight:400;overflow:hidden}.pbig{position:fixed;inset:0;z-index:70;background:#050d17;display:flex;flex-direction:column;gap:8px;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}.pbig img{flex:1;min-height:0;object-fit:contain;width:100%}.pbig input{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:9px;border:0}</style>
 <style>#print{display:none}@media print{header,main,.vm-nav,.vm-back,.vm-work{display:none!important}#print{display:block;font:13px/1.45 -apple-system,Arial,sans-serif;color:#000;padding:8px}body{background:#fff!important;padding:0!important}#print table{border-collapse:collapse;width:100%;margin:8px 0}#print td,#print th{border:1px solid #999;padding:5px 7px;text-align:left;vertical-align:top}#print th{width:26%;background:#eee}#print img{width:31%;margin:1%;break-inside:avoid}#print h1{font-size:20px;margin:0 0 4px}#print h2{font-size:15px;margin:14px 0 4px}}</style>
 <script src="app.js" defer></script></head><body>
@@ -23,7 +23,7 @@ button,.btn{margin:8px 6px 0 0;padding:11px 14px;border:0;border-radius:10px;bac
   <label class="w">Motor<input data-k="motor" list="mlist" placeholder="začni psát a vyber"></label><datalist id="mlist"></datalist>
   <label>Sériové číslo motoru<input data-k="serial" autocomplete="off" autocapitalize="characters"></label><label>Motohodiny teď<input data-k="hours" type="number" inputmode="decimal"></label>
   <label>2. motor – sériové číslo<input data-k="serial2" autocomplete="off" autocapitalize="characters" placeholder="u dvou motorů"></label><label>2. motor – motohodiny<input data-k="hours2" type="number" inputmode="decimal"></label>
-  <small class="w">Tip: sériové číslo nemusíš přepisovat. Klepni do pole a z nabídky vyber <b>Skenovat text</b> (ikona kamery), iPhone a iPad ho přečtou ze štítku motoru.</small><label class="w">Poznámka (stání, klíče, zvláštnosti)<textarea data-k="note" rows="2"></textarea></label></div><div id="due"></div><a class="btn sec" id="plan">Servisní plán a díly ▸</a></div>
+  <small class="w">Tip: sériové číslo nemusíš přepisovat. Klepni do pole a z nabídky vyber <b>Skenovat text</b> (ikona kamery), iPhone a iPad ho přečtou ze štítku motoru.</small><label class="w">Poznámka (stání, klíče, zvláštnosti)<textarea data-k="note" rows="2"></textarea></label></div><div id="due"></div><div id="mot"></div></div>
  <div class="box"><h3>Zapsat servis</h3><div class="g">
   <label>Kdy<input id="rd" type="date"></label><label>Motohodiny<input id="rh" type="number" inputmode="decimal"></label>
   <label class="w">Druh<select id="rt"></select></label><label class="w">Co se udělalo, jaké díly<textarea id="rw" rows="3"></textarea></label><label class="w">Kdo to dělal<input id="rp"></label></div><button id="add">Uložit servis</button><div id="msg" role="status"></div></div>
@@ -33,7 +33,7 @@ button,.btn{margin:8px 6px 0 0;padding:11px 14px;border:0;border-radius:10px;bac
  <button class="sec" id="copy">Kopírovat historii</button><button class="sec" id="pdf">Tisk / PDF historie</button><button class="del" id="del">Smazat loď</button></div>
 </main>
 <div id="print"></div>
-<script src="fotky.js"></script><script src="sync.js"></script>
+<script src="naplne.js"></script><script src="fotky.js"></script><script src="sync.js"></script>
 <script>
 var KEY="vmBoats",TYPES=["Roční servis / 100 h","Velký servis 3 roky / 300 h","Zazimování","Odzimování","Oprava","Jiné","Záběhový servis 20 h"];
 var $=function(i){return document.getElementById(i)},esc=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
@@ -59,9 +59,16 @@ function list(){
 }
 function detail(){
  $("due").innerHTML=tags(cur);
- var m=MODELS.filter(function(x){return x.name===cur.motor})[0];
- $("plan").href="servis.html"+(m?"?model="+encodeURIComponent(m.slug):"");
+ var r=motOf(cur.motor),m=r.m,h="";
+ if(m){var s=encodeURIComponent(m.slug),f=null;try{if(window.vmFill&&!/^(drives|transom|mercruiser|outboard)-/.test(m.slug))f=vmFill(m.slug,m.name)}catch(e){}
+  h='<h3>🔧 '+esc(m.name)+'</h3>'+(f&&f.rows&&f.rows.length?'<small>Olej (objem): '+esc(f.rows[0][1])+'</small>':'')+'<div class="mt"><a class="btn" href="engine.html?model='+s+'">🔩 Náhradní díly a výkresy</a><a class="btn" href="servis.html?model='+s+'">🛠 Servisní plán a postupy</a><a class="btn sec" href="diagnostika.html">🩺 Diagnostika</a><a class="btn sec" href="encyklopedie.html">📖 Encyklopedie</a></div>'}
+ else if(cur.motor&&r.c.length)h='<small>Motor „'+esc(cur.motor)+'“ není přesně v seznamu. Vyber správný:</small><div>'+r.c.map(function(x){return '<button type="button" class="sec" data-m="'+esc(x.slug)+'">'+esc(x.name)+'</button>'}).join("")+'</div>';
+ else if(cur.motor)h='<small>Motor se v seznamu nenašel. Začni psát do pole Motor a vyber z nabídky, pak se tu objeví díly, servis a diagnostika.</small>';
+ $("mot").innerHTML=h;
 }
+function mNorm(s){return String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"")}
+function motOf(t){var n=mNorm(t);if(!n)return{m:null,c:[]};var ex=MODELS.filter(function(x){return x.name===t||mNorm(x.name)===n});if(ex.length)return{m:ex[0],c:[]};return{m:null,c:n.length>=2?MODELS.filter(function(x){return mNorm(x.name).indexOf(n)>=0}).slice(0,8):[]}}
+$("mot").onclick=function(e){var b=e.target.closest("[data-m]");if(!b||!cur)return;var m=MODELS.filter(function(x){return x.slug===b.dataset.m})[0];if(!m)return;cur.motor=m.name;document.querySelector('[data-k="motor"]').value=m.name;save();detail()};
 function history(){
  $("hist").innerHTML=cur.log.slice().sort(function(x,y){return String(y.date).localeCompare(String(x.date))}).map(function(r){return '<div class="r"><b>'+esc(cz(r.date))+'</b> · '+esc(r.type)+(r.hours?" · "+esc(r.hours)+" h":"")+'<br>'+esc(r.work).replace(/\n/g,"<br>")+(r.who?'<br><small>Provedl: '+esc(r.who)+'</small>':"")+'<br><button class="del" data-r="'+esc(r.id)+'">Smazat záznam</button></div>'}).join("")||"<small>Zatím žádný záznam.</small>";
 }
