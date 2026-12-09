@@ -117,6 +117,13 @@ function init(){
    bk.querySelector("button").onclick=function(){try{localStorage.setItem("vmBackupSnooze",Date.now()+3*864e5)}catch(e){}bk.remove()};
    var hd2=document.querySelector("header");if(hd2)hd2.parentNode.insertBefore(bk,hd2.nextSibling);
   }}catch(e){}}
+ try{var AM=JSON.parse(localStorage.getItem("vmActive")||"null"),pg=page.replace(".html","");
+  if(AM&&AM.slug&&["diagnostika","encyklopedie","servis","engine","prirucky"].indexOf(pg)>=0){var hh=document.querySelector("header");if(hh){
+   var LK=[["engine","engine.html?model="+encodeURIComponent(AM.slug),"🔩 Díly"],["servis","servis.html?model="+encodeURIComponent(AM.slug),"🛠 Servis"],["encyklopedie","encyklopedie.html"+(AM.enc?"?m="+AM.enc:""),"📖 Encyklopedie"],["diagnostika","diagnostika.html","🩺 Diagnostika"]].filter(function(x){return x[0]!=pg});
+   var ab=document.createElement("div");ab.style.cssText="background:#e8f1fb;border-bottom:1px solid #c9dcf2;padding:8px 12px;font-size:13px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center";
+   ab.innerHTML='<b style="flex:1 1 100%">🚤 '+(AM.boat?AM.boat.replace(/</g,"&lt;")+" · ":"")+AM.name.replace(/</g,"&lt;")+'</b>'+LK.map(function(x){return '<a href="'+x[1]+'" style="color:#0a66c2;font-weight:600;text-decoration:none">'+x[2]+'</a>'}).join("")+'<a href="#" style="margin-left:auto;color:#5f6b7c">✕ zrušit</a>';
+   ab.lastChild.onclick=function(e){e.preventDefault();try{localStorage.removeItem("vmActive")}catch(x){}ab.remove();if(window.vmRender)vmRender()};
+   hh.parentNode.insertBefore(ab,hh.nextSibling)}}}catch(e){}
  var logo=new Image();logo.alt="logo";logo.onload=function(){n.querySelector(".vm-brand").prepend(logo)};logo.src="ikona-192.png";
  if(page=="index.html"){var h=new Image();h.className="vm-hero";h.alt="";h.onload=function(){var hd=document.querySelector("header");hd.parentNode.insertBefore(h,hd.nextSibling)};h.src="hero.jpg"}
 }
