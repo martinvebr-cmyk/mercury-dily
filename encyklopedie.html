@@ -250,6 +250,6 @@ $("b").onclick=()=>{
  if(k)p+="\n\nModel: "+D.modely[k][0]+"\nNeověřené hodnoty z encyklopedie:\n"+D.hodnoty.filter(v=>v.m==k).map(v=>"- "+v.n+": "+v.h).join("\n");
  window.open("https://claude.ai/new?q="+encodeURIComponent(p.slice(0,4000)),"_blank");
 };
-$("m").innerHTML='<option value="">Všechny modely</option>'+Object.entries(D.modely).map(([k,v])=>`<option value="${k}">${esc(v[0])}</option>`).join("");$("q").oninput=$("m").onchange=render;render();
+$("m").innerHTML='<option value="">Všechny modely</option>'+Object.entries(D.modely).map(([k,v])=>`<option value="${k}">${esc(v[0])}</option>`).join("");$("q").oninput=$("m").onchange=render;try{var P=new URLSearchParams(location.search);if(P.get("m")&&D.modely[P.get("m")])$("m").value=P.get("m");if(P.get("q"))$("q").value=P.get("q")}catch(x){}render();
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>
