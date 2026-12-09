@@ -22,7 +22,6 @@ button:active{transform:scale(.98)}
 .toast{bottom:90px!important}
 .vm-work{display:flex;gap:8px;padding:10px 12px 0;max-width:1100px;margin:0 auto}
 .vm-work a{flex:1;text-align:center;background:#0a66c2;color:#fff;text-decoration:none;font-weight:700;font-size:13px;border-radius:11px;padding:12px 2px}
-.vm-scan{display:block;width:calc(100% - 24px);max-width:1076px;margin:10px auto 0;padding:13px;border:0;border-radius:11px;background:#c2571b;color:#fff;font-weight:700;font-size:15px;cursor:pointer}
 .vm-bk{max-width:1100px;margin:10px 12px 0;padding:10px 12px;background:#fff6e5;border:1px solid #f0d79a;border-radius:10px;font-size:13px;color:#0a2540;line-height:1.45}.vm-bk button{margin-left:8px;border:0;background:#e9eef5;border-radius:8px;padding:6px 10px;font-weight:600;color:#0a2540;cursor:pointer}@media(min-width:1124px){.vm-bk{margin-left:auto;margin-right:auto}}
 .vm-nav button{width:auto;margin:0;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;border-radius:0;background:none;color:#c2571b;font-weight:700;font-size:11px;font-family:inherit;padding:0;cursor:pointer}
 .vm-back{position:fixed;inset:0;z-index:60;background:rgba(5,13,23,.55);display:flex;align-items:flex-end;justify-content:center}
@@ -117,9 +116,6 @@ function init(){
    bk.querySelector("button").onclick=function(){try{localStorage.setItem("vmBackupSnooze",Date.now()+3*864e5)}catch(e){}bk.remove()};
    var hd2=document.querySelector("header");if(hd2)hd2.parentNode.insertBefore(bk,hd2.nextSibling);
   }}catch(e){}}
- if(["index.html","motory.html","servis.html"].indexOf(page)>=0){var sc=document.createElement("button");sc.type="button";sc.className="vm-scan";sc.textContent="📷 Vyfotit štítek motoru a najít vše k němu";
-  var hd3=document.querySelector("header"),wk=document.querySelector(".vm-work");if(hd3)hd3.parentNode.insertBefore(sc,(wk||hd3).nextSibling);
-  sc.onclick=function(){if(window.vmStitek){window.vmStitek();return}var s=document.createElement("script");s.src="stitek.js";s.onload=function(){window.vmStitek()};s.onerror=function(){s.remove();alert("Nepodařilo se načíst, zkontroluj internet.")};document.head.appendChild(s)}}
  var logo=new Image();logo.alt="logo";logo.onload=function(){n.querySelector(".vm-brand").prepend(logo)};logo.src="logo.png";
  if(page=="index.html"){var h=new Image();h.className="vm-hero";h.alt="";h.onload=function(){var hd=document.querySelector("header");hd.parentNode.insertBefore(h,hd.nextSibling)};h.src="hero.jpg"}
 }
