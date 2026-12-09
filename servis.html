@@ -2,7 +2,7 @@
 <style>*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f4f6f9;color:#0a2540}
 header{background:#0a2540;color:#fff;padding:14px 16px}header a{color:#fff;text-decoration:none;font-size:20px;margin-right:8px}
 main{max-width:760px;margin:0 auto;padding:0 12px 40px}.box{background:#fff;border-radius:12px;padding:12px 14px;margin:10px 0;font-size:14px;line-height:1.5}
-select,input{width:100%;padding:10px;border:1px solid #d5dce6;border-radius:9px;font-size:16px;background:#fff;color:#0a2540}label{font-size:12px;color:#67748a;display:block;margin-bottom:6px}#res button{display:block;width:100%;text-align:left;white-space:normal;margin-top:6px;background:#e9eef5;color:#0a2540}.s{border-top:1px solid #eef2f7;padding:7px 0}.s code{display:inline-block;background:#eef2f7;border-radius:6px;padding:2px 7px;margin:3px 5px 0 0;font-size:13px;user-select:all}
+select,input{width:100%;padding:10px;border:1px solid #d5dce6;border-radius:9px;font-size:16px;background:#fff;color:#0a2540}label{font-size:12px;color:#67748a;display:block;margin-bottom:6px}#res button{display:block;width:100%;text-align:left;white-space:normal;margin-top:6px;background:#e9eef5;color:#0a2540}.s{border-top:1px solid #eef2f7;padding:7px 0}.p code[data-c],.s code[data-c]{cursor:pointer;background:#dbe9fb;color:#0a66c2;font-weight:600;user-select:none}.p code.ok,.s code.ok{background:#e5f4ea!important;color:#0a7d3c!important}.s code{display:inline-block;background:#eef2f7;border-radius:6px;padding:2px 7px;margin:3px 5px 0 0;font-size:13px;user-select:all}
 h3{margin:4px 0 6px;font-size:16px}small{color:#67748a}.t{border-top:1px solid #eef2f7;padding:8px 0}
 .t details{margin-top:4px;padding:2px 8px}summary{cursor:pointer;color:#1565c0;font-weight:700;padding:5px 0}
 .p{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid #eef2f7;padding:6px 0}
@@ -66,16 +66,25 @@ function plan(){
  info(slug,typ);
  Promise.all([collect(slug,out),collect(drv,out),collect(tra,out)]).then(function(){
   if(my!==run)return;FOUND=out;
-  var m=ALL.filter(function(x){return x.slug===slug})[0],rows=Object.keys(LAB).filter(function(k){return out[k]}).map(function(k){return '<div class="s"><b>'+LAB[k]+'</b><br>'+Object.keys(out[k]).map(function(c){return "<code>"+esc(c)+"</code>"}).join("")+"</div>"}).join("");
+  var m=ALL.filter(function(x){return x.slug===slug})[0],rows=Object.keys(LAB).filter(function(k){return out[k]}).map(function(k){return '<div class="s"><b>'+LAB[k]+'</b><br>'+Object.keys(out[k]).map(function(c){return '<code data-c="'+esc(c)+'" data-k="'+k+'" role="button" tabindex="0">'+esc(c)+"</code>"}).join("")+"</div>"}).join("");
   var fam=m&&typ==="ob"?family(m.name):"";
-  $("sum").innerHTML=(fam?'<div class="box warn">'+esc(fam)+'</div>':"")+(rows?'<div class="box"><h3>Čísla dílů – '+esc(m?m.name:"vybraný pohon")+'</h3>'+rows+'<small>Více čísel u položky = varianty podle sériového čísla nebo náhrady. Podrobnosti a cena jsou níže u úkonu.</small></div>':"");
+  $("sum").innerHTML=(fam?'<div class="box warn">'+esc(fam)+'</div>':"")+(rows?'<div class="box"><h3>Čísla dílů – '+esc(m?m.name:"vybraný pohon")+'</h3>'+rows+'<small>Více čísel u položky = varianty podle sériového čísla nebo náhrady. Podrobnosti a cena jsou níže u úkonu. Klepnutím na číslo dílu ho přidáš do košíku.</small></div>':"");
   $("plan").innerHTML=PLAN[typ].map(function(g){return '<div class="box"><h3>'+g[0]+'</h3>'+g[1].map(function(t){
    var list=t[1]&&out[t[1]],keys=list?Object.keys(list):[],h='<div class="t">'+esc(t[0]);
-   if(keys.length)h+='<details><summary>Díly ('+keys.length+')</summary>'+keys.map(function(c){var x=PRICE[c];return '<div class="p"><div>'+esc(list[c].name)+'<br><small>'+esc(c)+' · '+(x&&x.p!=null?x.p.toLocaleString("cs-CZ")+" Kč":"na dotaz")+' · '+esc(list[c].sheet)+'</small></div><button data-c="'+esc(c)+'" data-k="'+t[1]+'">+ košík</button></div>'}).join("")+'</details>';
+   if(keys.length)h+='<details><summary>Díly ('+keys.length+')</summary>'+keys.map(function(c){var x=PRICE[c];return '<div class="p"><div>'+esc(list[c].name)+'<br><small><code data-c="'+esc(c)+'" data-k="'+t[1]+'" role="button" tabindex="0" style="padding:2px 7px;border-radius:6px">'+esc(c)+'</code> · '+(x&&x.p!=null?x.p.toLocaleString("cs-CZ")+" Kč":"na dotaz")+' · '+esc(list[c].sheet)+'</small></div><button data-c="'+esc(c)+'" data-k="'+t[1]+'">+ košík</button></div>'}).join("")+'</details>';
    else if(t[1]&&slug)h+='<br><small>'+(MISS[typ][t[1]]||"Díl jsem v katalogu nenašel, projdi výkresy.")+'</small>';
    return h+'</div>'}).join("")+'</div>'}).join("");
  });
 }
+function addCode(e){
+ var b=e.target.closest("code[data-c]");if(!b||(e.type==="keydown"&&e.key!=="Enter"&&e.key!==" "))return;
+ e.preventDefault();var c=b.dataset.c,x=FOUND[b.dataset.k]&&FOUND[b.dataset.k][c],cart;if(!x)return;
+ try{cart=JSON.parse(localStorage.getItem("mercuryCart"))||[];var ex=cart.filter(function(i){return i.num===c})[0];
+  if(ex)ex.qty++;else cart.push({num:c,name:x.name,price:PRICE[c]?PRICE[c].p:null,qty:1});
+  localStorage.setItem("mercuryCart",JSON.stringify(cart));b.classList.add("ok");b.textContent=c+" ✓ v košíku ("+(ex?ex.qty:1)+"×)"}catch(err){b.textContent=c+" – nešlo uložit"}
+ setTimeout(function(){b.classList.remove("ok");b.textContent=c},2000);
+}
+$("sum").onclick=addCode;$("sum").onkeydown=addCode;$("plan").addEventListener("click",addCode);$("plan").addEventListener("keydown",addCode);
 $("plan").onclick=function(e){
  var b=e.target.closest("button[data-c]");if(!b)return;
  var c=b.dataset.c,x=FOUND[b.dataset.k][c],cart;
