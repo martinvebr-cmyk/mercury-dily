@@ -95,7 +95,18 @@ fetch("engine/recmar_alt.json?v=8").then(r=>r.json()).then(d=>{ALT=d; if(M){show
 // ?part=KÓD – otevře výkres s daným dílem a zvýrazní řádek
 var PART=(new URLSearchParams(location.search).get("part")||"").trim().toUpperCase(),PDONE=false;
 function goPart(){if(!PART||PDONE||!M)return;for(var i=0;i<M.sheets.length;i++){var ps=M.sheets[i].parts;for(var j=0;j<ps.length;j++){var al=ALT[ps[j].num];if((ps[j].num||"").trim().toUpperCase()==PART||(al&&al.c.trim().toUpperCase()==PART)){PDONE=true;show(i);return}}}}
-function hlPart(){var c=document.querySelectorAll("#tbl td.code");for(var k=0;k<c.length;k++){if(c[k].textContent.trim().toUpperCase()==PART){var tr=c[k].parentNode;tr.style.background="#fff3b0";tr.scrollIntoView({block:"center"});return}}}
+// „též u N motorů“ – index dílů z výkresů (načte se na pozadí)
+var IDX=null;
+fetch("engine/dily_index.json?v=1").then(function(r){return r.json()}).then(function(j){IDX=j;decor()}).catch(function(){});
+function decor(){if(!IDX||!M)return;var cs=document.querySelectorAll("#tbl tr:not(.altrow) td.code");for(var k=0;k<cs.length;k++){var c=cs[k];if(c.querySelector(".oth"))continue;var code=c.textContent.trim(),ids=IDX.p[code.toUpperCase()];if(!ids||ids.length<2)continue;var a=document.createElement("a");a.className="oth";a.href="#";a.dataset.c=code;a.textContent="též u "+(ids.length-1)+" motorů";a.style.cssText="display:block;font:12px system-ui;color:#0a66c2;margin-top:3px";c.appendChild(a)}}
+document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a.oth");if(!a)return;e.preventDefault();var code=a.dataset.c,ids=IDX&&IDX.p[code.toUpperCase()];if(!ids)return;
+ var ms=ids.map(function(i){return IDX.m[i]}).filter(function(m){return m[0]!==slug}).sort(function(x,y){return x[1].localeCompare(y[1],"cs",{numeric:true})});
+ var ov=document.createElement("div");ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:60;display:flex;align-items:flex-end;justify-content:center";
+ ov.innerHTML='<div style="background:#fff;width:100%;max-width:560px;max-height:82vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column;overflow:hidden;font:14px system-ui"><div style="display:flex;justify-content:space-between;padding:13px 15px;border-bottom:1px solid #e3e8ef;font-weight:700"><span>'+esc(code)+' – další motory ('+ms.length+')</span><button type="button" class="ox" style="border:0;background:none;font-size:20px">✕</button></div><input class="oq" type="search" placeholder="Filtrovat…" style="box-sizing:border-box;margin:8px 15px;padding:9px 11px;border:1px solid #cfd8e3;border-radius:9px;font-size:15px;width:calc(100% - 30px)"><div class="ol" style="overflow:auto;padding:0 15px 18px"></div></div>';
+ var ol=ov.querySelector(".ol"),oq=ov.querySelector(".oq");
+ function draw(){var t=oq.value.trim().toLowerCase();ol.innerHTML=ms.filter(function(m){return !t||m[1].toLowerCase().indexOf(t)>=0}).map(function(m){return '<a style="display:block;padding:10px 4px;border-bottom:1px solid #eef1f5;color:#0a66c2;text-decoration:none" href="engine.html?model='+encodeURIComponent(m[0])+'&part='+encodeURIComponent(code)+'">'+esc(m[1])+'</a>'}).join("")}
+ oq.oninput=draw;draw();ov.onclick=function(ev){if(ev.target===ov)ov.remove()};ov.querySelector(".ox").onclick=function(){ov.remove()};document.body.appendChild(ov)});
+function hlPart(){var c=document.querySelectorAll("#tbl td.code");for(var k=0;k<c.length;k++){if(((c[k].firstChild||c[k]).textContent||"").trim().toUpperCase()==PART){var tr=c[k].parentNode;tr.style.background="#fff3b0";tr.scrollIntoView({block:"center"});return}}}
 
 // oblíbené a naposledy otevřené motory (jen v tomto zařízení)
 const lsGet=k=>{try{const a=JSON.parse(localStorage.getItem(k));return Array.isArray(a)?a:[]}catch(e){return[]}};
@@ -132,6 +143,7 @@ function show(i){
     }).join("")+
     `</tbody></table>`;
   window.scrollTo(0,0);
+  decor();
   if(PDONE)setTimeout(hlPart,0);
 }
 function addPart(idx){
