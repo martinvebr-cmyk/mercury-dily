@@ -33,7 +33,7 @@ button,.btn{margin:8px 6px 0 0;padding:11px 14px;border:0;border-radius:10px;bac
  <button class="sec" id="copy">Kopírovat historii</button><button class="sec" id="pdf">Tisk / PDF historie</button><button class="del" id="del">Smazat loď</button></div>
 </main>
 <div id="print"></div>
-<script src="naplne.js"></script><script src="servisdily.js"></script><script src="fotky.js"></script><script src="sync.js"></script>
+<script src="naplne.js"></script><script src="servisdily.js"></script><script src="tech.js"></script><script src="fotky.js"></script><script src="sync.js"></script>
 <script>
 var KEY="vmBoats",TYPES=["Roční servis / 100 h","Velký servis 3 roky / 300 h","Zazimování","Odzimování","Oprava","Jiné","Záběhový servis 20 h"];
 var $=function(i){return document.getElementById(i)},esc=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
@@ -61,7 +61,7 @@ function detail(){
  $("due").innerHTML=tags(cur);
  var r=motOf(cur.motor),m=r.m,h="";
  if(m){var s=encodeURIComponent(m.slug),f=null;try{if(window.vmFill&&!/^(drives|transom|mercruiser|outboard)-/.test(m.slug))f=vmFill(m.slug,m.name)}catch(e){}
-  h='<h3>🔧 '+esc(m.name)+'</h3>'+(f&&f.rows&&f.rows.length?'<small>Olej (objem): '+esc(f.rows[0][1])+'</small>':'')+'<div class="mt"><a class="btn" href="engine.html?model='+s+'">🔩 Náhradní díly a výkresy</a><a class="btn" href="servis.html?model='+s+'">🛠 Servisní plán a postupy</a><a class="btn sec" href="diagnostika.html">🩺 Diagnostika</a><a class="btn sec" href="encyklopedie.html">📖 Encyklopedie</a><a class="btn sec" href="prirucky.html?q='+encodeURIComponent((m.name.match(/\d+([.,]\d+)?/)||[""])[0])+'">📘 Příručka</a></div>'}
+  h='<h3>🔧 '+esc(m.name)+'</h3>'+(f&&f.rows&&f.rows.length?'<small>Olej (objem): '+esc(f.rows[0][1])+'</small>':'')+'<div class="mt"><a class="btn" href="engine.html?model='+s+'">🔩 Náhradní díly a výkresy</a><a class="btn" href="servis.html?model='+s+'">🛠 Servisní plán a postupy</a><a class="btn sec" href="diagnostika.html">🩺 Diagnostika</a><a class="btn sec" href="encyklopedie.html">📖 Encyklopedie</a><a class="btn sec" href="prirucky.html?q='+encodeURIComponent((m.name.match(/\d+([.,]\d+)?/)||[""])[0])+'">📘 Příručka</a></div>'+(window.vmTechHtml?vmTechHtml((m.name.match(/\d+([.,]\d+)?/)||[""])[0]):"")}
  else if(cur.motor&&r.c.length)h='<small>Motor „'+esc(cur.motor)+'“ není přesně v seznamu. Vyber správný:</small><div>'+r.c.map(function(x){return '<button type="button" class="sec" data-m="'+esc(x.slug)+'">'+esc(x.name)+'</button>'}).join("")+'</div>';
  else if(cur.motor)h='<small>Motor se v seznamu nenašel. Začni psát do pole Motor a vyber z nabídky, pak se tu objeví díly, servis a diagnostika.</small>';
  $("mot").innerHTML=h;partsInit(m);
