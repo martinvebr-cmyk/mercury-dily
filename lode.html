@@ -26,7 +26,7 @@ button,.btn{margin:8px 6px 0 0;padding:11px 14px;border:0;border-radius:10px;bac
   <small class="w">Tip: sériové číslo nemusíš přepisovat. Klepni do pole a z nabídky vyber <b>Skenovat text</b> (ikona kamery), iPhone a iPad ho přečtou ze štítku motoru.</small><label class="w">Poznámka (stání, klíče, zvláštnosti)<textarea data-k="note" rows="2"></textarea></label></div><div id="due"></div><div id="mot"></div></div>
  <div class="box"><h3>Zapsat servis</h3><div class="g">
   <label>Kdy<input id="rd" type="date"></label><label>Motohodiny<input id="rh" type="number" inputmode="decimal"></label>
-  <label class="w">Druh<select id="rt"></select></label><label class="w">Co se udělalo, jaké díly<textarea id="rw" rows="3"></textarea></label><label class="w">Kdo to dělal<input id="rp"></label></div><button id="add">Uložit servis</button><div id="msg" role="status"></div></div>
+  <label class="w">Druh<select id="rt"></select></label><label class="w">Co se udělalo, jaké díly<textarea id="rw" rows="3"></textarea></label><label class="w">Kdo to dělal<input id="rp"></label></div><button id="add">Uložit servis</button><button class="sec" id="cancel" style="display:none">Zrušit úpravu</button><div id="msg" role="status"></div></div>
  <div class="box"><h3>Fotografie</h3><label class="btn">📷 Vyfotit<input id="pcam" type="file" accept="image/*" capture="environment" hidden></label><label class="btn sec">Z galerie<input id="pgal" type="file" accept="image/*" multiple hidden></label><div id="pmsg" role="status"></div><div id="pgrid"></div></div>
  <div class="box"><h3>Historie servisu</h3><div id="hist"></div></div>
  <button id="job">+ Zakázka pro tuto loď</button><button class="sec" id="remind">Připomínka majiteli</button>
@@ -70,10 +70,10 @@ function mNorm(s){return String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"")}
 function motOf(t){var n=mNorm(t);if(!n)return{m:null,c:[]};var ex=MODELS.filter(function(x){return x.name===t||mNorm(x.name)===n});if(ex.length)return{m:ex[0],c:[]};return{m:null,c:n.length>=2?MODELS.filter(function(x){return mNorm(x.name).indexOf(n)>=0}).slice(0,8):[]}}
 $("mot").onclick=function(e){var b=e.target.closest("[data-m]");if(!b||!cur)return;var m=MODELS.filter(function(x){return x.slug===b.dataset.m})[0];if(!m)return;cur.motor=m.name;document.querySelector('[data-k="motor"]').value=m.name;save();detail()};
 function history(){
- $("hist").innerHTML=cur.log.slice().sort(function(x,y){return String(y.date).localeCompare(String(x.date))}).map(function(r){return '<div class="r"><b>'+esc(cz(r.date))+'</b> · '+esc(r.type)+(r.hours?" · "+esc(r.hours)+" h":"")+'<br>'+esc(r.work).replace(/\n/g,"<br>")+(r.who?'<br><small>Provedl: '+esc(r.who)+'</small>':"")+'<br><button class="del" data-r="'+esc(r.id)+'">Smazat záznam</button></div>'}).join("")||"<small>Zatím žádný záznam.</small>";
+ $("hist").innerHTML=cur.log.slice().sort(function(x,y){return String(y.date).localeCompare(String(x.date))}).map(function(r){return '<div class="r"><b>'+esc(cz(r.date))+'</b> · '+esc(r.type)+(r.hours?" · "+esc(r.hours)+" h":"")+'<br>'+esc(r.work).replace(/\n/g,"<br>")+(r.who?'<br><small>Provedl: '+esc(r.who)+'</small>':"")+'<br><button class="sec" data-e="'+esc(r.id)+'">Upravit</button><button class="del" data-r="'+esc(r.id)+'">Smazat záznam</button></div>'}).join("")||"<small>Zatím žádný záznam.</small>";
 }
 function show(b){
- cur=b;$("listview").hidden=!!b;$("boatview").hidden=!b;$("msg").textContent="";
+ if(typeof resetEdit=="function")resetEdit();cur=b;$("listview").hidden=!!b;$("boatview").hidden=!b;$("msg").textContent="";
  if(!b){list();return}
  b.log=b.log||[];
  document.querySelectorAll("[data-k]").forEach(function(e){e.value=b[e.dataset.k]||""});
@@ -90,11 +90,17 @@ document.querySelectorAll("[data-k]").forEach(function(el){el.oninput=el.onchang
 $("add").onclick=function(){
  var d=$("rd").value,w=$("rw").value.trim();
  if(!d){$("msg").textContent="Vyplň datum.";return}
- cur.log.push({id:Date.now(),date:d,hours:$("rh").value,type:$("rt").value,work:w,who:$("rp").value.trim()});
+ var ed=editId&&cur.log.filter(function(r){return String(r.id)===String(editId)})[0];
+ if(ed){ed.date=d;ed.hours=$("rh").value;ed.type=$("rt").value;ed.work=w;ed.who=$("rp").value.trim()}
+ else cur.log.push({id:Date.now(),date:d,hours:$("rh").value,type:$("rt").value,work:w,who:$("rp").value.trim()});
  var h=$("rh").value;if(h&&+h>(+cur.hours||0)){cur.hours=h;document.querySelector("[data-k=hours]").value=h}
- save();$("rw").value="";$("msg").textContent="Servis zapsán.";detail();history();
+ save();$("rw").value="";$("msg").textContent=ed?"Záznam upraven.":"Servis zapsán.";resetEdit();detail();history();
 };
-$("hist").onclick=function(e){var id=e.target.dataset.r;if(id&&confirm("Smazat tento servisní záznam?")){vmTomb(["l"+cur.id+":"+id]);cur.log=cur.log.filter(function(r){return String(r.id)!==id});save();detail();history()}};
+var editId=null;
+function resetEdit(){editId=null;$("add").textContent="Uložit servis";$("cancel").style.display="none"}
+$("cancel").onclick=function(){resetEdit();$("rw").value="";$("rp").value="";$("rh").value="";$("msg").textContent=""};
+$("hist").onclick=function(e){var eid=e.target.dataset.e;if(eid){var r=cur.log.filter(function(x){return String(x.id)===eid})[0];if(!r)return;editId=r.id;$("rd").value=r.date||"";$("rh").value=r.hours||"";if(r.type&&![].some.call($("rt").options,function(o){return o.value===r.type}))$("rt").add(new Option(r.type,r.type));$("rt").value=r.type||"";$("rw").value=r.work||"";$("rp").value=r.who||"";$("add").textContent="Uložit změny";$("cancel").style.display="inline-block";$("msg").textContent="Upravuješ záznam z "+cz(r.date)+".";$("rd").scrollIntoView({behavior:"smooth",block:"center"});return}
+ var id=e.target.dataset.r;if(id&&confirm("Smazat tento servisní záznam?")){vmTomb(["l"+cur.id+":"+id]);cur.log=cur.log.filter(function(r){return String(r.id)!==id});save();detail();history()}};
 // návrat tlačítkem Zpět nesmí přepsat zápis ze zakázky starými daty
 addEventListener("pageshow",function(e){if(e.persisted)location.reload()});
 $("job").onclick=function(){location.href="zakazky.html?boat="+encodeURIComponent(cur.id)};
