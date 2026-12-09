@@ -155,7 +155,7 @@ function text(){
 $("copy").onclick=function(){var t=text(),b=this;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent="Zkopírováno";setTimeout(function(){b.textContent="Kopírovat jako text"},1800)}).catch(function(){prompt("Zkopíruj text:",t)})};
 $("prt").onclick=function(){$("print").textContent=text();print()};
 $("del").onclick=function(){if(confirm("Opravdu smazat tuto zakázku? Nejde vrátit.")){jobs.splice(jobs.indexOf(cur),1);save();show(null)}};
-$("exp").onclick=function(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(jobs,null,1)],{type:"application/json"}));a.download="zakazky-zaloha-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove()};
+$("exp").onclick=function(){try{localStorage.setItem("vmBackupAt",Date.now())}catch(e){}var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(jobs,null,1)],{type:"application/json"}));a.download="zakazky-zaloha-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove()};
 $("imp").onchange=function(){
  var f=this.files[0],i=this;if(!f)return;
  f.text().then(function(t){var d=JSON.parse(t);if(!Array.isArray(d))throw 0;var n=0;
