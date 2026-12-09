@@ -61,7 +61,7 @@ function detail(){
  $("due").innerHTML=tags(cur);
  var r=motOf(cur.motor),m=r.m,h="";
  if(m){var s=encodeURIComponent(m.slug),f=null;try{if(window.vmFill&&!/^(drives|transom|mercruiser|outboard)-/.test(m.slug))f=vmFill(m.slug,m.name)}catch(e){}
-  h='<h3>🔧 '+esc(m.name)+'</h3>'+(f&&f.rows&&f.rows.length?'<small>Olej (objem): '+esc(f.rows[0][1])+'</small>':'')+'<div class="mt"><a class="btn" href="engine.html?model='+s+'">🔩 Náhradní díly a výkresy</a><a class="btn" href="servis.html?model='+s+'">🛠 Servisní plán a postupy</a><a class="btn sec" href="diagnostika.html">🩺 Diagnostika</a><a class="btn sec" href="encyklopedie.html">📖 Encyklopedie</a></div>'}
+  h='<h3>🔧 '+esc(m.name)+'</h3>'+(f&&f.rows&&f.rows.length?'<small>Olej (objem): '+esc(f.rows[0][1])+'</small>':'')+'<div class="mt"><a class="btn" href="engine.html?model='+s+'">🔩 Náhradní díly a výkresy</a><a class="btn" href="servis.html?model='+s+'">🛠 Servisní plán a postupy</a><a class="btn sec" href="diagnostika.html">🩺 Diagnostika</a><a class="btn sec" href="encyklopedie.html">📖 Encyklopedie</a><a class="btn sec" href="prirucky.html?q='+encodeURIComponent((m.name.match(/\d+([.,]\d+)?/)||[""])[0])+'">📘 Příručka</a></div>'}
  else if(cur.motor&&r.c.length)h='<small>Motor „'+esc(cur.motor)+'“ není přesně v seznamu. Vyber správný:</small><div>'+r.c.map(function(x){return '<button type="button" class="sec" data-m="'+esc(x.slug)+'">'+esc(x.name)+'</button>'}).join("")+'</div>';
  else if(cur.motor)h='<small>Motor se v seznamu nenašel. Začni psát do pole Motor a vyber z nabídky, pak se tu objeví díly, servis a diagnostika.</small>';
  $("mot").innerHTML=h;partsInit(m);
