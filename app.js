@@ -106,7 +106,7 @@ function init(){
  document.body.insertBefore(n,document.body.firstChild);
  ask(n.querySelector(".vm-ask"));
  if(page!="lode.html"&&localStorage.getItem("vmSync")){var y=document.createElement("script");y.src="sync.js";document.head.appendChild(y)}
- if(page=="index.html"||page=="motory.html"){var z=document.createElement("div");z.className="vm-work";z.innerHTML='<a href="lode.html">🚤 Lodě</a><a href="servis.html">🔧 Servis</a><a href="zakazky.html">📋 Zakázky</a><a href="prehled.html">📅 Termíny</a>';var hd=document.querySelector("header");hd.parentNode.insertBefore(z,hd.nextSibling)}
+ if(page=="index.html"||page=="motory.html"){var z=document.createElement("div");z.className="vm-work";z.innerHTML='<a href="lode.html">🚤 Lodě</a><a href="servis.html">🔧 Servis</a><a href="zakazky.html">📋 Zakázky</a><a href="prehled.html">📅 Termíny</a><a href="poznamky.html">📝 Poznámky</a>';var hd=document.querySelector("header");hd.parentNode.insertBefore(z,hd.nextSibling)}
  if(["index.html","motory.html","lode.html","zakazky.html","prehled.html"].indexOf(page)>=0){try{
   var nb=0,nj=0;try{nb=(JSON.parse(localStorage.getItem("vmBoats"))||[]).length}catch(e){}try{nj=(JSON.parse(localStorage.getItem("vmJobs"))||[]).length}catch(e){}
   var last=+localStorage.getItem("vmBackupAt")||0,snz=+localStorage.getItem("vmBackupSnooze")||0,now=Date.now();
