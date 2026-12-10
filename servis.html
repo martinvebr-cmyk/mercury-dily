@@ -7,7 +7,7 @@ h3{margin:4px 0 6px;font-size:16px}small{color:#67748a}.t{border-top:1px solid #
 .t details{margin-top:4px;padding:2px 8px}summary{cursor:pointer;color:#1565c0;font-weight:700;padding:5px 0}
 .p{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid #eef2f7;padding:6px 0}
 button{border:0;border-radius:8px;background:#0a66c2;color:#fff;font-weight:700;padding:8px 10px;cursor:pointer;white-space:nowrap}.warn{background:#fff6e5;border:1px solid #f0d79a}</style>
-<script src="app.js" defer></script><script src="naplne.js"></script></head><body>
+<script src="app.js" defer></script><script src="naplne.js"></script><script src="fotodily.js"></script></head><body>
 <header><a href="index.html">←</a><b>🔧 Servisní intervaly a díly</b></header><main>
 <div class="box"><label for="q">Napiš typ motoru (např. 115 efi, 4.3 mpi) nebo sériové číslo</label><input id="q" type="search" autocomplete="off" autocapitalize="characters" placeholder="115 efi nebo 1B123456"><div id="res" aria-live="polite"></div></div>
 <div class="box"><label>Typ pohonu<select id="typ"><option value="ob">Přívěsný čtyřtakt</option><option value="in">Vestavěný benzín + Z-pohon (MerCruiser)</option></select></label>
@@ -74,6 +74,7 @@ function plan(){
    if(keys.length)h+='<details><summary>Díly ('+keys.length+')</summary>'+keys.map(function(c){var x=PRICE[c];return '<div class="p"><div>'+esc(list[c].name)+'<br><small><code data-c="'+esc(c)+'" data-k="'+t[1]+'" role="button" tabindex="0" style="padding:2px 7px;border-radius:6px">'+esc(c)+'</code> · '+(x&&x.p!=null?x.p.toLocaleString("cs-CZ")+" Kč":"na dotaz")+' · '+esc(list[c].sheet)+'</small></div><button data-c="'+esc(c)+'" data-k="'+t[1]+'">+ košík</button></div>'}).join("")+'</details>';
    else if(t[1]&&slug)h+='<br><small>'+(MISS[typ][t[1]]||"Díl jsem v katalogu nenašel, projdi výkresy.")+'</small>';
    return h+'</div>'}).join("")+'</div>'}).join("");
+  if(window.vmFoto)vmFoto.decorate(document.body);
  });
 }
 function addCode(e){
